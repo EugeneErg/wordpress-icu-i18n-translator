@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 $env = static fn (string $name, string $default): string => is_string(getenv($name)) && getenv($name) !== '' ? (string) getenv($name) : $default;
 
-define('ABSPATH', rtrim($env('WP_CORE_DIR', dirname(__DIR__) . '/vendor/roots/wordpress'), '/') . '/');
+define('ABSPATH', rtrim($env('WP_CORE_DIR', dirname(__DIR__) . '/vendor/roots/wordpress-no-content'), '/') . '/');
 
 // a WordPress has a folder of themes, the core package of the tests none: WordPress would notice it
 if (!is_dir(ABSPATH . 'wp-content/themes')) {

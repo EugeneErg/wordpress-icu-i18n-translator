@@ -59,13 +59,9 @@
   "config": {
     "allow-plugins": {
       "composer/installers": true,
-      "phpstan/extension-installer": true,
-      "roots/wordpress-core-installer": true
+      "phpstan/extension-installer": true
     },
     "sort-packages": true
-  },
-  "extra": {
-    "wordpress-install-dir": "vendor/roots/wordpress"
   },
   "scripts": {
     "lint": "pint --test",

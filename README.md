@@ -119,7 +119,7 @@ WP_MULTISITE=1 vendor/bin/phpunit       # on a network
 ```
 
 `WP_TESTS_DB_HOST`, `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and `WP_CORE_DIR` change the
-defaults (`127.0.0.1`, `wordpress_tests`, `wp`, `wp`, `vendor/roots/wordpress`). `php bin/coverage.php` joins the
+defaults (`127.0.0.1`, `wordpress_tests`, `wp`, `wp`, `vendor/roots/wordpress-no-content`). `php bin/coverage.php` joins the
 coverage of both runs (`--coverage-php`).
 
 ## License
