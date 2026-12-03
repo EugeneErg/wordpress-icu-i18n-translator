@@ -20,7 +20,13 @@ Success: 6 file(s) written; 24 text(s) translated by a provider: review them (--
 
 ## Installing
 
-With Composer — [composer/installers](https://github.com/composer/installers) puts it into `wp-content/plugins`:
+**Without Composer:** download `wordpress-icu-i18n-translator.zip` from the
+[latest release](https://github.com/EugeneErg/wordpress-icu-i18n-translator/releases/latest) and upload it in
+*Plugins → Add New → Upload Plugin*, or `wp plugin install wordpress-icu-i18n-translator.zip --activate`. It carries
+its libraries and the five providers below. The libraries of others (Doctrine, PSR, Nyholm) are renamed inside it, so
+another plugin's copies, of another version, never meet these; the translator's own classes keep their names.
+
+**With Composer** — [composer/installers](https://github.com/composer/installers) puts it into `wp-content/plugins`:
 
 ```bash
 composer require eugene-erg/wordpress-icu-i18n-translator
@@ -55,30 +61,57 @@ By default `<path>/languages/{domain}.pot` gives `languages/{domain}-{locale}.po
 
 ## Providers
 
-None by default: without one, `sync` works only while every text has a translation already (in the `.po` files or
-the database), and stops at the first new one. Add any of the translator's providers with the
-`icu_i18n_translator_providers` filter, in a must-use plugin or a theme.
-Its second argument gives a PSR-18 client over the WordPress HTTP API (the site's proxy and certificates), the PSR-17
-factories and a PSR-16 cache in transients:
+Set them up in `wp-config.php`; each one set up is tried in this order, or in the order of `ICU_I18N_PROVIDERS`:
+
+```php
+define('ICU_I18N_DEEPL_KEY', '…');                    // DeepL; a key ending in ":fx" goes to the free API
+define('ICU_I18N_GOOGLE_KEY', '…');                   // Google Cloud Translation, an API key
+define('ICU_I18N_AZURE_KEY', '…');                    // Azure Translator
+define('ICU_I18N_AZURE_REGION', 'westeurope');        //   the region of a regional resource
+define('ICU_I18N_AMAZON_ACCESS_KEY', 'AKIA…');        // Amazon Translate
+define('ICU_I18N_AMAZON_SECRET_KEY', '…');
+define('ICU_I18N_AMAZON_REGION', 'eu-central-1');
+define('ICU_I18N_LIBRETRANSLATE_URL', 'https://…');   // LibreTranslate, your own or a service
+define('ICU_I18N_LIBRETRANSLATE_KEY', '…');           //   if it asks for one
+
+define('ICU_I18N_PROVIDERS', 'deepl,libretranslate'); // optional: which ones, in this order
+```
+
+The keys stay out of the database and differ per environment. Requests go through the HTTP API of WordPress — the
+site's proxy and certificates — and the providers' language lists are kept a day in transients. Installed with
+Composer, a provider also needs its package:
+[DeepL](https://github.com/EugeneErg/deepl-icu-i18n-translator),
+[Google Cloud](https://github.com/EugeneErg/google-cloud-icu-i18n-translator),
+[Azure](https://github.com/EugeneErg/azure-icu-i18n-translator),
+[Amazon](https://github.com/EugeneErg/amazon-icu-i18n-translator),
+[LibreTranslate](https://github.com/EugeneErg/libretranslate-icu-i18n-translator); the command says which is missing.
+
+Without a provider, `sync` works only while every text has a translation already (in the `.po` files or the
+database), and stops at the first new one.
+
+### In code
+
+The `icu_i18n_translator_providers` filter gets the providers of `wp-config.php` and can reorder them or add any
+other — the [LLM provider](https://github.com/EugeneErg/llm-icu-i18n-translator), Google's Advanced edition with a
+service account, a provider of yours. Its second argument gives a PSR-18 client over the HTTP API of WordPress, the
+PSR-17 factories and a PSR-16 cache in transients:
 
 ```php
 use EugeneErg\DeepLIcuI18nTranslator\Client\DeepLClient;
 use EugeneErg\DeepLIcuI18nTranslator\DeepLTranslator;
+use EugeneErg\DeepLIcuI18nTranslator\Formality;
 use EugeneErg\HttpProviderIcuI18nTranslator\Http\HttpJsonClient;
 use EugeneErg\WordPressIcuI18nTranslator\Services;
 
+// DeepL with options the constants do not have
 add_filter('icu_i18n_translator_providers', static function (array $providers, Services $services): array {
     $http = new HttpJsonClient($services->http(), $services->factory(), $services->factory());
 
-    return [...$providers, new DeepLTranslator(new DeepLClient($http, DEEPL_AUTH_KEY), cache: $services->cache())];
+    return [new DeepLTranslator(new DeepLClient($http, DEEPL_KEY), Formality::PreferLess, cache: $services->cache())];
 }, 10, 2);
 ```
 
-Providers are tried in order: [DeepL](https://github.com/EugeneErg/deepl-icu-i18n-translator),
-[Google Cloud](https://github.com/EugeneErg/google-cloud-icu-i18n-translator),
-[Azure](https://github.com/EugeneErg/azure-icu-i18n-translator),
-[Amazon](https://github.com/EugeneErg/amazon-icu-i18n-translator),
-[LibreTranslate](https://github.com/EugeneErg/libretranslate-icu-i18n-translator) and others.
+In the zip the PSR interfaces are renamed with the rest, so a provider that is not in it comes with Composer.
 
 ## Other files
 
@@ -116,6 +149,15 @@ composer install
 mysql -e "CREATE DATABASE wordpress_tests; CREATE USER wp@localhost IDENTIFIED BY 'wp'; GRANT ALL ON wordpress_tests.* TO wp@localhost"
 composer check                          # pint --test, phpstan (level max), phpunit on a single site
 WP_MULTISITE=1 vendor/bin/phpunit       # on a network
+```
+
+The zip — built for PHP 8.2, and tried on a WordPress of its own beside a plugin that brings its own Doctrine and
+Nyholm, installed, activated, used and deleted:
+
+```bash
+composer install --working-dir=tools/scoper
+bin/build-zip.sh 1.1.0     # dist/wordpress-icu-i18n-translator.zip
+bin/smoke-zip.sh 1.1.0     # on the database of the tests, under the prefix zip_
 ```
 
 `WP_TESTS_DB_HOST`, `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and `WP_CORE_DIR` change the

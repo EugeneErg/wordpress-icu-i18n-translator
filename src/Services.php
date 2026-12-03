@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\WordPressIcuI18nTranslator;
 
+use Closure;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
 use EugeneErg\IcuI18nTranslator\MessageTranslatorInterface;
 use EugeneErg\IcuI18nTranslator\Translator;
@@ -17,6 +18,8 @@ use EugeneErg\SyncIcuI18nTranslator\FilePattern;
 use EugeneErg\WordPressIcuI18nTranslator\Cache\TransientCache;
 use EugeneErg\WordPressIcuI18nTranslator\Database\WordPressDatabase;
 use EugeneErg\WordPressIcuI18nTranslator\Http\WordPressHttpClient;
+use EugeneErg\WordPressIcuI18nTranslator\Providers\ConfiguredProviders;
+use EugeneErg\WordPressIcuI18nTranslator\Providers\ProviderSettingsException;
 use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Client\ClientInterface;
@@ -31,7 +34,7 @@ use function is_array;
  * The translator of the site, put together when a command runs, so the filters of every plugin are in
  * place by then:
  *
- * - "icu_i18n_translator_providers" — the machine translators, tried in order; none by default;
+ * - "icu_i18n_translator_providers" — the machine translators, tried in order: those wp-config.php sets up;
  * - "icu_i18n_translator_formatters" — the file formats by name: po, mo and l10n.php by default;
  * - "icu_i18n_translator_patterns" — the files of a plugin or theme: languages/{domain}-{locale}.po from
  *   languages/{domain}.pot, with its .mo and .l10n.php.
@@ -46,7 +49,10 @@ final readonly class Services
 
     public const PATTERNS = 'icu_i18n_translator_patterns';
 
-    public function __construct(private wpdb $wpdb)
+    /**
+     * @param Closure(string): (string|null)|null $setting a setting of wp-config.php by name; its constants by default
+     */
+    public function __construct(private wpdb $wpdb, private Closure|null $setting = null)
     {
     }
 
@@ -71,15 +77,20 @@ final readonly class Services
     }
 
     /**
+     * The providers wp-config.php sets up (ConfiguredProviders), then what the filter makes of them.
+     *
      * @return list<MessageTranslatorInterface|TranslatorInterface>
      *
      * @throws InvalidArgumentException when a filter gives something else
+     * @throws ProviderSettingsException when a provider of wp-config.php cannot be made
      */
     public function providers(): array
     {
         $providers = [];
 
-        foreach (self::listOf(apply_filters(self::PROVIDERS, [], $this), self::PROVIDERS) as $provider) {
+        $configured = (new ConfiguredProviders($this->http(), $this->factory(), $this->cache(), $this->setting))->providers();
+
+        foreach (self::listOf(apply_filters(self::PROVIDERS, $configured, $this), self::PROVIDERS) as $provider) {
             $providers[] = $provider instanceof TranslatorInterface || $provider instanceof MessageTranslatorInterface
                 ? $provider
                 : throw new InvalidArgumentException('A provider of "' . self::PROVIDERS . '" must implement TranslatorInterface or MessageTranslatorInterface, ' . get_debug_type($provider) . ' given.');

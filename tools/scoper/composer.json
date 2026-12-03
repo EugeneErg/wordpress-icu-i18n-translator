@@ -1,0 +1,10 @@
+{
+  "description": "The tools that build the zip of the plugin: PHP-Scoper, and the names WordPress declares, which stay unprefixed",
+  "require": {
+    "humbug/php-scoper": "^0.18",
+    "sniccowp/php-scoper-wordpress-excludes": "^6.8"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

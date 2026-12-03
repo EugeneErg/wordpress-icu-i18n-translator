@@ -27,6 +27,8 @@ parameters:
   # Пути для исключения из анализа
   excludePaths:
     - vendor/*
+    # declares a Doctrine and a Nyholm of its own on purpose, for the smoke test of the zip
+    - tests/zip/other-plugin.php
 
   # МАКСИМАЛЬНАЯ СТРОГОСТЬ: Включение всех возможных проверок
   checkClassCaseSensitivity: true

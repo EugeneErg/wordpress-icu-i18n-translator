@@ -24,12 +24,13 @@
   },
   "minimum-stability": "stable",
   "require": {
-    "php": "^8.2",
     "ext-intl": "*",
     "ext-mysqli": "*",
+    "php": "^8.2",
     "composer/installers": "^2.3",
     "doctrine/dbal": "^4.5",
     "eugene-erg/dbal-icu-i18n-translator": "^1.1",
+    "eugene-erg/http-provider-icu-i18n-translator": "^1.0",
     "eugene-erg/icu-i18n-translator": "^4.4",
     "eugene-erg/l10n-php-formatter-icu-i18n-translator": "^1.0",
     "eugene-erg/mo-formatter-icu-i18n-translator": "^1.0",
@@ -42,6 +43,11 @@
     "psr/simple-cache": "^3.0"
   },
   "require-dev": {
+    "eugene-erg/amazon-icu-i18n-translator": "^2.0",
+    "eugene-erg/azure-icu-i18n-translator": "^2.0",
+    "eugene-erg/deepl-icu-i18n-translator": "^2.0",
+    "eugene-erg/google-cloud-icu-i18n-translator": "^2.0",
+    "eugene-erg/libretranslate-icu-i18n-translator": "^2.0",
     "laravel/pint": "^1.32",
     "php-stubs/wp-cli-stubs": "^2.11",
     "phpstan/extension-installer": "^1.4",
@@ -55,6 +61,13 @@
     "wp-cli/wp-cli": "^2.12",
     "wp-phpunit/wp-phpunit": "^7.0",
     "yoast/phpunit-polyfills": "^4.0"
+  },
+  "suggest": {
+    "eugene-erg/amazon-icu-i18n-translator": "machine translation by Amazon Translate, set up by constants in wp-config.php",
+    "eugene-erg/azure-icu-i18n-translator": "machine translation by Azure Translator, set up by constants in wp-config.php",
+    "eugene-erg/deepl-icu-i18n-translator": "machine translation by DeepL, set up by constants in wp-config.php",
+    "eugene-erg/google-cloud-icu-i18n-translator": "machine translation by Google Cloud Translation, set up by constants in wp-config.php",
+    "eugene-erg/libretranslate-icu-i18n-translator": "machine translation by LibreTranslate, set up by constants in wp-config.php"
   },
   "config": {
     "allow-plugins": {
