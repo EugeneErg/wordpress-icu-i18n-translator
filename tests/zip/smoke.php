@@ -140,6 +140,42 @@ ob_start();
 (new SettingsPage($settings, static fn (Settings $settings): ConfiguredProviders => throw new LogicException('not asked')))->render();
 $check(str_contains((string) ob_get_clean(), '<h2>OpenAI-compatible model</h2>'), 'the settings page shows');
 
+// an update from GitHub, GitHub answered here: WordPress offers it, downloads it, checks it, installs it
+$zip = getenv('ZIP_FILE');
+$check(is_string($zip) && is_file($zip), 'the zip to update with is there');
+$check(get_plugin_data(WP_PLUGIN_DIR . '/' . $plugin)['UpdateURI'] === 'https://github.com/EugeneErg/wordpress-icu-i18n-translator', 'the zip updates from GitHub');
+$package = 'https://github.com/EugeneErg/wordpress-icu-i18n-translator/releases/download/99.0.0/wordpress-icu-i18n-translator.zip';
+add_filter('pre_http_request', static function (mixed $preempt, array $args, string $url) use ($zip, $package): mixed {
+    if ($url === $package && is_string($args['filename'] ?? null)) {
+        copy((string) $zip, $args['filename']);
+
+        return ['headers' => [], 'body' => '', 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => $args['filename']];
+    }
+
+    if (str_starts_with($url, 'https://api.github.com/repos/EugeneErg/wordpress-icu-i18n-translator/releases/latest')) {
+        $release = ['tag_name' => '99.0.0', 'html_url' => 'https://github.com/EugeneErg/wordpress-icu-i18n-translator/releases/tag/99.0.0', 'assets' => [
+            ['name' => 'wordpress-icu-i18n-translator.zip', 'browser_download_url' => $package, 'digest' => 'sha256:' . hash_file('sha256', (string) $zip)],
+        ]];
+
+        return ['headers' => [], 'body' => (string) json_encode($release), 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => null];
+    }
+
+    // WordPress.org: nothing for this site
+    return ['headers' => [], 'body' => '{"plugins":[],"themes":[],"translations":[],"no_update":[]}', 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => null];
+}, 10, 3);
+// installed: WordPress checks for updates again
+wp_installing(false);
+wp_update_plugins();
+$offered = get_site_transient('update_plugins');
+$response = is_object($offered) && isset($offered->response) && is_array($offered->response) ? $offered->response : [];
+$offer = $response[$plugin] ?? null;
+$check(is_object($offer) && ($offer->new_version ?? null) === '99.0.0', 'WordPress offers 99.0.0');
+
+require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+$upgraded = (new Plugin_Upgrader(new Automatic_Upgrader_Skin()))->upgrade($plugin);
+$check($upgraded === true, 'the update installs' . (is_wp_error($upgraded) ? ': ' . $upgraded->get_error_message() : ''));
+$check(is_file(WP_PLUGIN_DIR . '/' . $plugin), 'the plugin is there after it');
+
 deactivate_plugins($plugin);
 uninstall_plugin($plugin);
 $check($tables() === [], 'deleting the plugin dropped its tables');

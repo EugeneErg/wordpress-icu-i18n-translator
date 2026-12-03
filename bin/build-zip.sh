@@ -45,6 +45,9 @@ rm "$plugin/composer.json" "$plugin/vendor/scoper-autoload.php"
 
 sed -i -E "s/^( \* Version: +).*/\1${version}/" "$plugin/wordpress-icu-i18n-translator.php"
 grep -q "Version:           ${version}\$" "$plugin/wordpress-icu-i18n-translator.php"
+# the zip is updated from the releases of its repository (GitHubUpdates); Composer updates its own install
+sed -i -E "s|^( \* Version: +.*)$|\1\n * Update URI:        https://github.com/EugeneErg/wordpress-icu-i18n-translator|" "$plugin/wordpress-icu-i18n-translator.php"
+grep -q "Update URI:        https://github.com/EugeneErg/wordpress-icu-i18n-translator\$" "$plugin/wordpress-icu-i18n-translator.php"
 
 mkdir -p "$root/dist"
 rm -f "$root/dist/wordpress-icu-i18n-translator.zip"
