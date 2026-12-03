@@ -27,6 +27,7 @@ define('DB_HOST', '${WP_TESTS_DB_HOST:-127.0.0.1}');
 define('DB_CHARSET', 'utf8mb4');
 define('DB_COLLATE', '');
 define('WP_DEBUG', true);
+define('FS_METHOD', 'direct');
 define('WP_HOME', 'http://example.org');
 define('WP_SITEURL', 'http://example.org');
 \$table_prefix = 'zip_';
@@ -36,4 +37,4 @@ if (!defined('ABSPATH')) {
 require_once ABSPATH . 'wp-settings.php';
 PHP
 
-ZIP_VERSION="$version" php "$root/tests/zip/smoke.php" "$site"
+ZIP_VERSION="$version" ZIP_FILE="$root/dist/wordpress-icu-i18n-translator.zip" php "$root/tests/zip/smoke.php" "$site"

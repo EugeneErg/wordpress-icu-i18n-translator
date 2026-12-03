@@ -26,6 +26,10 @@ Success: 6 file(s) written; 24 text(s) translated by a provider: review them (--
 its libraries and the seven providers below. The libraries of others (Doctrine, PSR, Nyholm) are renamed inside it, so
 another plugin's copies, of another version, never meet these; the translator's own classes keep their names.
 
+The zip updates itself as WordPress.org plugins do: a new release appears under *Dashboard → Updates*, and
+automatic updates work. It comes from the releases of this repository, and is installed only when its SHA-256 is
+the digest GitHub published for it.
+
 **With Composer** — [composer/installers](https://github.com/composer/installers) puts it into `wp-content/plugins`:
 
 ```bash

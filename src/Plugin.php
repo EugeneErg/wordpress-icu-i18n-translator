@@ -9,6 +9,7 @@ use EugeneErg\WordPressIcuI18nTranslator\Cli\Command;
 use EugeneErg\WordPressIcuI18nTranslator\Providers\ConfiguredProviders;
 use EugeneErg\WordPressIcuI18nTranslator\Settings\Settings;
 use EugeneErg\WordPressIcuI18nTranslator\Settings\SettingsStore;
+use EugeneErg\WordPressIcuI18nTranslator\Updates\GitHubUpdates;
 use WP_CLI;
 use WP_Site;
 use wpdb;
@@ -36,6 +37,7 @@ final readonly class Plugin
         // after WordPress has made the tables of the site
         add_action('wp_initialize_site', [$this, 'initializeSite'], 200);
         $settings = new Settings(new SettingsStore($this->isActiveForNetwork()));
+        (new GitHubUpdates($this->file))->register();
 
         if ($cli) {
             WP_CLI::add_command('icu-i18n', new Command(new Services($this->wpdb, $settings->value(...)), $this->installer()));
