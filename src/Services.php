@@ -106,7 +106,8 @@ final readonly class Services
      */
     public function formatters(): array
     {
-        $defaults = ['po' => new PoFormatter(), 'mo' => new MoFormatter(), 'l10n.php' => new L10nPhpFormatter()];
+        // php-format, as WordPress's make-pot flags printf texts and Poedit and Loco check them
+        $defaults = ['po' => new PoFormatter(printf: 'php-format'), 'mo' => new MoFormatter(), 'l10n.php' => new L10nPhpFormatter()];
         $formatters = [];
 
         foreach (self::listOf(apply_filters(self::FORMATTERS, $defaults, $this), self::FORMATTERS) as $name => $formatter) {
