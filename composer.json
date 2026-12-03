@@ -45,9 +45,11 @@
   "require-dev": {
     "eugene-erg/amazon-icu-i18n-translator": "^2.0",
     "eugene-erg/azure-icu-i18n-translator": "^2.0",
+    "eugene-erg/claude-icu-i18n-translator": "^1.0",
     "eugene-erg/deepl-icu-i18n-translator": "^2.0",
     "eugene-erg/google-cloud-icu-i18n-translator": "^2.0",
     "eugene-erg/libretranslate-icu-i18n-translator": "^2.0",
+    "eugene-erg/llm-icu-i18n-translator": "^1.2",
     "laravel/pint": "^1.32",
     "php-stubs/wp-cli-stubs": "^2.11",
     "phpstan/extension-installer": "^1.4",
@@ -63,11 +65,13 @@
     "yoast/phpunit-polyfills": "^4.0"
   },
   "suggest": {
-    "eugene-erg/amazon-icu-i18n-translator": "machine translation by Amazon Translate, set up by constants in wp-config.php",
-    "eugene-erg/azure-icu-i18n-translator": "machine translation by Azure Translator, set up by constants in wp-config.php",
-    "eugene-erg/deepl-icu-i18n-translator": "machine translation by DeepL, set up by constants in wp-config.php",
-    "eugene-erg/google-cloud-icu-i18n-translator": "machine translation by Google Cloud Translation, set up by constants in wp-config.php",
-    "eugene-erg/libretranslate-icu-i18n-translator": "machine translation by LibreTranslate, set up by constants in wp-config.php"
+    "eugene-erg/amazon-icu-i18n-translator": "machine translation by Amazon Translate, set up in the settings or wp-config.php",
+    "eugene-erg/azure-icu-i18n-translator": "machine translation by Azure Translator, set up in the settings or wp-config.php",
+    "eugene-erg/claude-icu-i18n-translator": "machine translation by Claude, set up in the settings or wp-config.php",
+    "eugene-erg/deepl-icu-i18n-translator": "machine translation by DeepL, set up in the settings or wp-config.php",
+    "eugene-erg/google-cloud-icu-i18n-translator": "machine translation by Google Cloud Translation, set up in the settings or wp-config.php",
+    "eugene-erg/libretranslate-icu-i18n-translator": "machine translation by LibreTranslate, set up in the settings or wp-config.php",
+    "eugene-erg/llm-icu-i18n-translator": "machine translation by an OpenAI-compatible model, set up in the settings or wp-config.php"
   },
   "config": {
     "allow-plugins": {

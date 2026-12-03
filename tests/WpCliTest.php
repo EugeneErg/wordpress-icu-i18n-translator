@@ -60,7 +60,7 @@ final class WpCliTest extends TestCase
         $file = dirname(__DIR__) . '/wordpress-icu-i18n-translator.php';
         $plugin = new Plugin($file, $this->wpdb);
 
-        $plugin->boot(true);
+        $plugin->boot(true, false);
 
         try {
             $this->assertSame(200, has_action('wp_initialize_site', [$plugin, 'initializeSite']));

@@ -27,5 +27,5 @@ if (is_file(__DIR__ . '/vendor/autoload.php')) {
 
 if ($GLOBALS['wpdb'] instanceof wpdb) {
     // WP-CLI defines WP_CLI, as true
-    (new Plugin(__FILE__, $GLOBALS['wpdb']))->boot(defined('WP_CLI'));
+    (new Plugin(__FILE__, $GLOBALS['wpdb']))->boot(defined('WP_CLI'), is_admin());
 }

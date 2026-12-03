@@ -23,7 +23,7 @@ Success: 6 file(s) written; 24 text(s) translated by a provider: review them (--
 **Without Composer:** download `wordpress-icu-i18n-translator.zip` from the
 [latest release](https://github.com/EugeneErg/wordpress-icu-i18n-translator/releases/latest) and upload it in
 *Plugins → Add New → Upload Plugin*, or `wp plugin install wordpress-icu-i18n-translator.zip --activate`. It carries
-its libraries and the five providers below. The libraries of others (Doctrine, PSR, Nyholm) are renamed inside it, so
+its libraries and the seven providers below. The libraries of others (Doctrine, PSR, Nyholm) are renamed inside it, so
 another plugin's copies, of another version, never meet these; the translator's own classes keep their names.
 
 **With Composer** — [composer/installers](https://github.com/composer/installers) puts it into `wp-content/plugins`:
@@ -61,39 +61,42 @@ By default `<path>/languages/{domain}.pot` gives `languages/{domain}-{locale}.po
 
 ## Providers
 
-Set them up in `wp-config.php`; each one set up is tried in this order, or in the order of `ICU_I18N_PROVIDERS`:
+**Settings → ICU i18n Translator** (*Network Admin → Settings* when the plugin is active for a network: one set for
+every site). For each provider: its keys, whether it is used and in what order, and **Save and try** — it translates
+"Hello" into German with what was saved and says what came back. Keys are kept encrypted with the salts of
+`wp-config.php`, so a dump of the database does not give them away, and are never shown again; new salts make them
+unreadable, and the page asks for them again.
+
+| Provider | Settings |
+|---|---|
+| Claude | `ICU_I18N_CLAUDE_KEY`, `ICU_I18N_CLAUDE_MODEL` (`claude-sonnet-5-5` by default) |
+| An OpenAI-compatible model — OpenAI, OpenRouter, Mistral, Ollama, LM Studio… | `ICU_I18N_LLM_URL`, `ICU_I18N_LLM_MODEL`, `ICU_I18N_LLM_KEY` (not for a local server) |
+| DeepL | `ICU_I18N_DEEPL_KEY` (a key ending in `:fx` goes to the free API) |
+| Google Cloud Translation | `ICU_I18N_GOOGLE_KEY` |
+| Azure Translator | `ICU_I18N_AZURE_KEY`, `ICU_I18N_AZURE_REGION` |
+| Amazon Translate | `ICU_I18N_AMAZON_ACCESS_KEY`, `ICU_I18N_AMAZON_SECRET_KEY`, `ICU_I18N_AMAZON_REGION` |
+| LibreTranslate | `ICU_I18N_LIBRETRANSLATE_URL`, `ICU_I18N_LIBRETRANSLATE_KEY` |
+
+The same names are constants of `wp-config.php`, which win over the page and lock its fields — keys out of the
+database, different per environment:
 
 ```php
-define('ICU_I18N_DEEPL_KEY', '…');                    // DeepL; a key ending in ":fx" goes to the free API
-define('ICU_I18N_GOOGLE_KEY', '…');                   // Google Cloud Translation, an API key
-define('ICU_I18N_AZURE_KEY', '…');                    // Azure Translator
-define('ICU_I18N_AZURE_REGION', 'westeurope');        //   the region of a regional resource
-define('ICU_I18N_AMAZON_ACCESS_KEY', 'AKIA…');        // Amazon Translate
-define('ICU_I18N_AMAZON_SECRET_KEY', '…');
-define('ICU_I18N_AMAZON_REGION', 'eu-central-1');
-define('ICU_I18N_LIBRETRANSLATE_URL', 'https://…');   // LibreTranslate, your own or a service
-define('ICU_I18N_LIBRETRANSLATE_KEY', '…');           //   if it asks for one
-
-define('ICU_I18N_PROVIDERS', 'deepl,libretranslate'); // optional: which ones, in this order
+define('ICU_I18N_DEEPL_KEY', '…');
+define('ICU_I18N_PROVIDERS', 'llm,deepl');   // which ones, in this order
 ```
 
-The keys stay out of the database and differ per environment. Requests go through the HTTP API of WordPress — the
-site's proxy and certificates — and the providers' language lists are kept a day in transients. Installed with
-Composer, a provider also needs its package:
-[DeepL](https://github.com/EugeneErg/deepl-icu-i18n-translator),
-[Google Cloud](https://github.com/EugeneErg/google-cloud-icu-i18n-translator),
-[Azure](https://github.com/EugeneErg/azure-icu-i18n-translator),
-[Amazon](https://github.com/EugeneErg/amazon-icu-i18n-translator),
-[LibreTranslate](https://github.com/EugeneErg/libretranslate-icu-i18n-translator); the command says which is missing.
+Chosen neither way, every provider set up is used: the language models first — they translate whole messages —
+then the services, in the order of the table. Requests go through the HTTP API of WordPress (the site's proxy and
+certificates); the providers' language lists are kept a day in transients. Installed with Composer, a provider also
+needs its package (`eugene-erg/deepl-icu-i18n-translator`…); the page and the command say which is missing.
 
 Without a provider, `sync` works only while every text has a translation already (in the `.po` files or the
 database), and stops at the first new one.
 
 ### In code
 
-The `icu_i18n_translator_providers` filter gets the providers of `wp-config.php` and can reorder them or add any
-other — the [LLM provider](https://github.com/EugeneErg/llm-icu-i18n-translator), Google's Advanced edition with a
-service account, a provider of yours. Its second argument gives a PSR-18 client over the HTTP API of WordPress, the
+The `icu_i18n_translator_providers` filter gets the providers of the settings and can reorder them or add any other
+— a model through a command-line tool, Google's Advanced edition with a service account, a provider of yours. Its second argument gives a PSR-18 client over the HTTP API of WordPress, the
 PSR-17 factories and a PSR-16 cache in transients:
 
 ```php
@@ -136,8 +139,8 @@ A filter that gives something else stops the command with what is wrong.
 
 Four tables next to the site's, under its prefix: `wp_icu_i18n_groups`, `_translates`, `_group_translates`, `_paths`
 (`wp_2_icu_i18n_…` on the second site of a network), in the charset and collation of WordPress. Activated for a
-network, the plugin makes them on every site, and on each site made later. Deleting the plugin drops them on every
-site; the `.po` files keep their translations.
+network, the plugin makes them on every site, and on each site made later. Deleting the plugin drops them, and its
+settings, on every site; the `.po` files keep their translations.
 
 ## Testing
 
