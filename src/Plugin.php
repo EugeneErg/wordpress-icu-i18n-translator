@@ -23,7 +23,7 @@ use function register_activation_hook;
 /**
  * What the plugin does in WordPress: its tables on activation and for new sites of a network, and the
  * "wp icu-i18n" commands, the settings page of the providers in the admin. On a page of the site it does
- * nothing: WordPress loads the .mo and .l10n.php files the commands write.
+ * nothing: WordPress loads the .mo, .l10n.php and JSON files the commands write.
  */
 final readonly class Plugin
 {

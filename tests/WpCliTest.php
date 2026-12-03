@@ -50,7 +50,7 @@ final class WpCliTest extends TestCase
 
         $sync = $subcommands['sync'];
         $this->assertInstanceOf(Subcommand::class, $sync);
-        $this->assertSame('Translates the .pot of a plugin or theme into .po, .mo and .l10n.php files.', $sync->get_shortdesc());
+        $this->assertSame('Translates the .pot of a plugin or theme into .po, .mo and .l10n.php files and the JSON of its scripts.', $sync->get_shortdesc());
         $this->assertStringContainsString('<path> [--locale=<locales>] [--source=<locale>] [--dry-run] [--show-machine]', $sync->get_synopsis());
     }
 

@@ -20,6 +20,7 @@ use EugeneErg\WordPressIcuI18nTranslator\Database\WordPressDatabase;
 use EugeneErg\WordPressIcuI18nTranslator\Http\WordPressHttpClient;
 use EugeneErg\WordPressIcuI18nTranslator\Providers\ConfiguredProviders;
 use EugeneErg\WordPressIcuI18nTranslator\Providers\ProviderSettingsException;
+use EugeneErg\WordPressIcuI18nTranslator\Scripts\ScriptTranslations;
 use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Client\ClientInterface;
@@ -37,7 +38,7 @@ use function is_array;
  * - "icu_i18n_translator_providers" — the machine translators, tried in order: those wp-config.php sets up;
  * - "icu_i18n_translator_formatters" — the file formats by name: po, mo and l10n.php by default;
  * - "icu_i18n_translator_patterns" — the files of a plugin or theme: languages/{domain}-{locale}.po from
- *   languages/{domain}.pot, with its .mo and .l10n.php.
+ *   languages/{domain}.pot, with its .mo, .l10n.php and the JSON translations of its scripts.
  *
  * Each filter gets this object too: its HTTP client and cache are the ones a provider needs.
  */
@@ -130,6 +131,7 @@ final readonly class Services
             new FilePattern('languages/{domain}-{locale}.po', 'po', '{domain}', 'languages/{domain}.pot', [
                 new DerivedFile('languages/{domain}-{locale}.mo', 'mo'),
                 new DerivedFile('languages/{domain}-{locale}.l10n.php', 'l10n.php'),
+                new ScriptTranslations(),
             ]),
         ];
         $patterns = [];

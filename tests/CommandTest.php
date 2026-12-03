@@ -28,6 +28,7 @@ final class CommandTest extends TestCase
         msgstr ""
         "Content-Type: text/plain; charset=UTF-8\n"
 
+        #: build/index.js:3
         msgid "Hello"
         msgstr ""
 
@@ -78,8 +79,9 @@ final class CommandTest extends TestCase
             '          Hello, %d item',
             'created   languages/shop-de_DE.mo',
             'created   languages/shop-de_DE.l10n.php',
+            'created   languages/shop-de_DE-dfbff627e6c248bcb3b61d7d06da9ca9.json',
         ], $this->output->lines);
-        $this->assertSame(['3 file(s) written; 2 text(s) translated by a provider: review them (--show-machine).'], $this->output->successes);
+        $this->assertSame(['4 file(s) written; 2 text(s) translated by a provider: review them (--show-machine).'], $this->output->successes);
         $po = (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po');
         $this->assertStringContainsString("#, fuzzy\nmsgid \"Hello\"\nmsgstr \"Hallo\"", $po);
         $this->assertStringContainsString("#. translators: %d: how many items are in the cart\n#: cart.php:12\n#, fuzzy, php-format\nmsgid \"%d item\"", $po, 'what make-pot wrote for translators stays');
@@ -105,7 +107,7 @@ final class CommandTest extends TestCase
 
         $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
 
-        $this->assertSame(['unchanged languages/shop-de_DE.po (2 machine)', 'unchanged languages/shop-de_DE.mo', 'unchanged languages/shop-de_DE.l10n.php'], $this->output->lines, 'still to be reviewed');
+        $this->assertSame(['unchanged languages/shop-de_DE.po (2 machine)', 'unchanged languages/shop-de_DE.mo', 'unchanged languages/shop-de_DE.l10n.php', 'unchanged languages/shop-de_DE-dfbff627e6c248bcb3b61d7d06da9ca9.json'], $this->output->lines, 'still to be reviewed');
         $this->assertSame(['0 file(s) written; 2 text(s) translated by a provider: review them (--show-machine).'], $this->output->successes);
     }
 

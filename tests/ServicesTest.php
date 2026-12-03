@@ -8,9 +8,11 @@ use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
 use EugeneErg\L10nPhpFormatterIcuI18nTranslator\L10nPhpFormatter;
 use EugeneErg\MoFormatterIcuI18nTranslator\MoFormatter;
 use EugeneErg\PoFormatterIcuI18nTranslator\PoFormatter;
+use EugeneErg\SyncIcuI18nTranslator\DerivedFile;
 use EugeneErg\SyncIcuI18nTranslator\FilePattern;
 use EugeneErg\WordPressIcuI18nTranslator\Cache\TransientCache;
 use EugeneErg\WordPressIcuI18nTranslator\Http\WordPressHttpClient;
+use EugeneErg\WordPressIcuI18nTranslator\Scripts\ScriptTranslations;
 use EugeneErg\WordPressIcuI18nTranslator\Services;
 use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -39,7 +41,11 @@ final class ServicesTest extends TestCase
         $this->assertInstanceOf(FilePattern::class, $pattern);
         $this->assertSame('languages/{domain}-{locale}.po', $pattern->template);
         $this->assertSame('languages/{domain}.pot', $pattern->source);
-        $this->assertSame(['mo', 'l10n.php'], array_map(static fn ($derived): string => $derived->format, $pattern->derived));
+        $this->assertEquals([
+            new DerivedFile('languages/{domain}-{locale}.mo', 'mo'),
+            new DerivedFile('languages/{domain}-{locale}.l10n.php', 'l10n.php'),
+            new ScriptTranslations(),
+        ], $pattern->derived);
     }
 
     #[Test]

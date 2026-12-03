@@ -1,8 +1,8 @@
 # wordpress-icu-i18n-translator
 
 A WordPress plugin for [eugene-erg/icu-i18n-translator](https://github.com/EugeneErg/icu-i18n-translator): `wp icu-i18n
-sync` translates the `.pot` of a plugin or theme into `.po`, `.mo` and `.l10n.php` files with machine translation,
-and keeps what people wrote. The translations it has seen live in the site's database, so a text translated once is
+sync` translates the `.pot` of a plugin or theme into `.po`, `.mo` and `.l10n.php` files and the JSON translations
+of its scripts, with machine translation, and keeps what people wrote. The translations it has seen live in the site's database, so a text translated once is
 not sent to a provider again.
 
 ```bash
@@ -14,8 +14,9 @@ wp icu-i18n sync wp-content/plugins/shop --locale=de_DE,fr_FR
 created   languages/shop-de_DE.po (12 machine)
 created   languages/shop-de_DE.mo
 created   languages/shop-de_DE.l10n.php
+created   languages/shop-de_DE-dbf007fe31e34e454835781a44960f10.json
 …
-Success: 6 file(s) written; 24 text(s) translated by a provider: review them (--show-machine).
+Success: 8 file(s) written; 24 text(s) translated by a provider: review them (--show-machine).
 ```
 
 ## Installing
@@ -44,7 +45,7 @@ Needs PHP 8.2+ with `intl` and `mysqli`, WordPress 6.5+ and its usual database, 
 to it as WordPress does, from `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` and `MYSQL_CLIENT_FLAGS` of
 `wp-config.php`. A database drop-in for another database (SQLite) is not supported.
 
-On a page load the plugin does nothing: WordPress loads the `.mo` and `.l10n.php` files the command writes.
+On a page load the plugin does nothing: WordPress loads the `.mo`, `.l10n.php` and JSON files the command writes.
 
 ## `wp icu-i18n sync <path>`
 
@@ -55,13 +56,32 @@ On a page load the plugin does nothing: WordPress loads the `.mo` and `.l10n.php
 | `--dry-run` | list the files that would be written; translate nothing |
 | `--show-machine` | list the texts a provider translated |
 
-By default `<path>/languages/{domain}.pot` gives `languages/{domain}-{locale}.po`, and from each `.po` its `.mo` and
-`.l10n.php` are written anew.
+By default `<path>/languages/{domain}.pot` gives `languages/{domain}-{locale}.po`, and from each `.po` its `.mo`,
+`.l10n.php` and the JSON translations of its scripts are written anew.
 
 - A text a person translated in a `.po` file stays as it is.
 - A new text is translated by the providers and marked `fuzzy`: open the `.po` in Poedit or Loco, check it, and
-  remove the mark. Until then the `.mo` and `.l10n.php` carry the machine translation, so the site shows it at once.
+  remove the mark. Until then the `.mo`, `.l10n.php` and JSON carry the machine translation, so the site shows it at
+  once.
 - Run the command again after `make-pot`: new texts are translated, the rest is kept.
+
+### Scripts
+
+The texts of JavaScript (`__()` of `@wordpress/i18n`) are written as `wp i18n make-json` writes them: for every
+script a text of the `.po` comes from, a JED JSON of its translated texts beside the `.po`, named
+`{domain}-{locale}-{md5 of the script}.json`. Load them for the script, with the folder of the `.po`:
+
+```php
+wp_set_script_translations('shop-cart', 'shop', plugin_dir_path(__FILE__) . 'languages');
+```
+
+- The scripts of a text are taken from the references (`#:`) of the `.pot`, as `make-pot` writes them: paths
+  relative to the plugin or theme. A minified script (`build/cart.min.js`) is known by its unminified name, as
+  WordPress does. Run `make-pot` on the files the site loads (`build/`), not on the sources.
+- Only `.js` files: for other extensions, and for a `.po` not named `{domain}-{locale}.po`, add a
+  `ScriptTranslations` of your own (below).
+- The texts stay in the `.po` and `.mo` too (make-json's `--no-purge`): the `.po` is the one that is edited.
+- A JSON of a script that is gone stays: the command does not delete files.
 
 ## Providers
 
@@ -125,15 +145,19 @@ In the zip the PSR interfaces are renamed with the rest, so a provider that is n
 | Filter | Default | |
 |---|---|---|
 | `icu_i18n_translator_formatters` | `po`, `mo`, `l10n.php` | the formats by name, `FormatterInterface` |
-| `icu_i18n_translator_patterns` | `languages/{domain}-{locale}.po` from `languages/{domain}.pot`, with its `.mo` and `.l10n.php` | `FilePattern`s of [sync-icu-i18n-translator](https://github.com/EugeneErg/sync-icu-i18n-translator); gets the path of the plugin or theme |
+| `icu_i18n_translator_patterns` | `languages/{domain}-{locale}.po` from `languages/{domain}.pot`, with its `.mo`, `.l10n.php` and JSON of scripts | `FilePattern`s of [sync-icu-i18n-translator](https://github.com/EugeneErg/sync-icu-i18n-translator); gets the path of the plugin or theme |
 
 ```php
 use EugeneErg\SyncIcuI18nTranslator\DerivedFile;
 use EugeneErg\SyncIcuI18nTranslator\FilePattern;
+use EugeneErg\WordPressIcuI18nTranslator\Scripts\ScriptTranslations;
 
-// a theme that keeps its translations in lang/, without .l10n.php files
+// a theme that keeps its translations in lang/, without .l10n.php files; its scripts are .js and .mjs
 add_filter('icu_i18n_translator_patterns', static fn (): array => [
-    new FilePattern('lang/{locale}.po', 'po', 'theme', 'lang/theme.pot', [new DerivedFile('lang/{locale}.mo', 'mo')]),
+    new FilePattern('lang/{locale}.po', 'po', 'theme', 'lang/theme.pot', [
+        new DerivedFile('lang/{locale}.mo', 'mo'),
+        new ScriptTranslations(domain: 'theme', extensions: ['js', 'mjs']),
+    ]),
 ]);
 ```
 
