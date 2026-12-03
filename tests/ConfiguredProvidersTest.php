@@ -9,6 +9,7 @@ use EugeneErg\AzureIcuI18nTranslator\AzureTranslator;
 use EugeneErg\DeepLIcuI18nTranslator\DeepLTranslator;
 use EugeneErg\GoogleCloudIcuI18nTranslator\GoogleCloudTranslator;
 use EugeneErg\LibreTranslateIcuI18nTranslator\LibreTranslateTranslator;
+use EugeneErg\LlmIcuI18nTranslator\LlmTranslator;
 use EugeneErg\WordPressIcuI18nTranslator\Cache\TransientCache;
 use EugeneErg\WordPressIcuI18nTranslator\Cli\Command;
 use EugeneErg\WordPressIcuI18nTranslator\Http\WordPressHttpClient;
@@ -34,6 +35,9 @@ final class ConfiguredProvidersTest extends TestCase
         'ICU_I18N_AMAZON_SECRET_KEY' => 'secret',
         'ICU_I18N_AMAZON_REGION' => 'eu-central-1',
         'ICU_I18N_LIBRETRANSLATE_URL' => 'https://libretranslate.example.org',
+        'ICU_I18N_CLAUDE_KEY' => 'sk-ant',
+        'ICU_I18N_LLM_URL' => 'http://localhost:11434/v1',
+        'ICU_I18N_LLM_MODEL' => 'qwen2.5:7b',
     ];
 
     #[Test]
@@ -46,9 +50,11 @@ final class ConfiguredProvidersTest extends TestCase
     public function everyProviderSetUpIsMadeInTheirOrder(): void
     {
         $this->assertSame(
-            [DeepLTranslator::class, GoogleCloudTranslator::class, AzureTranslator::class, AmazonTranslator::class, LibreTranslateTranslator::class],
+            [LlmTranslator::class, LlmTranslator::class, DeepLTranslator::class, GoogleCloudTranslator::class, AzureTranslator::class, AmazonTranslator::class, LibreTranslateTranslator::class],
             array_map(get_class(...), $this->services(self::ALL)->providers()),
+            'Claude and an OpenAI-compatible model first: they translate whole messages',
         );
+        $this->assertSame([], $this->services(['ICU_I18N_PROVIDERS' => ''] + self::ALL)->providers(), 'none chosen on the settings page');
         $this->assertSame(
             [LibreTranslateTranslator::class, DeepLTranslator::class],
             array_map(get_class(...), $this->services(['ICU_I18N_PROVIDERS' => 'libretranslate, deepl'] + self::ALL)->providers()),
@@ -68,15 +74,15 @@ final class ConfiguredProvidersTest extends TestCase
     public function whatIsMissingIsSaid(): void
     {
         $this->assertSame(
-            'ICU_I18N_PROVIDERS names "bing": the providers are deepl, google, azure, amazon, libretranslate.',
+            'ICU_I18N_PROVIDERS names "bing": the providers are claude, llm, deepl, google, azure, amazon, libretranslate.',
             self::thrown(fn () => $this->services(['ICU_I18N_PROVIDERS' => 'deepl,bing'])->providers(), ProviderSettingsException::class)->getMessage(),
         );
         $this->assertSame(
-            'ICU_I18N_AMAZON_SECRET_KEY is not set in wp-config.php.',
+            'ICU_I18N_AMAZON_SECRET_KEY is not set: in wp-config.php or on the settings page.',
             self::thrown(fn () => $this->services(['ICU_I18N_AMAZON_ACCESS_KEY' => 'AKIA', 'ICU_I18N_AMAZON_REGION' => 'eu-central-1'])->providers(), ProviderSettingsException::class)->getMessage(),
         );
         $this->assertSame(
-            'ICU_I18N_DEEPL_KEY is not set in wp-config.php.',
+            'ICU_I18N_DEEPL_KEY is not set: in wp-config.php or on the settings page.',
             self::thrown(fn () => $this->services(['ICU_I18N_PROVIDERS' => 'deepl'])->providers(), ProviderSettingsException::class)->getMessage(),
         );
     }

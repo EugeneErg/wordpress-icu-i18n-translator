@@ -4,7 +4,7 @@
 #
 #   bin/build-zip.sh 1.1.0
 #
-# - the libraries and the five HTTP providers (set up by constants in wp-config.php) inside;
+# - the libraries and the providers (set up on the settings page or in wp-config.php) inside;
 # - every library but the translator's own under a prefix (scoper.inc.php);
 # - the version in the plugin header.
 #
@@ -27,7 +27,7 @@ providers="$(php -r '
     $file = $argv[1];
     $composer = json_decode(file_get_contents($file), true);
     foreach ($composer["require-dev"] as $name => $version) {
-        if (preg_match("#^eugene-erg/(deepl|google-cloud|azure|amazon|libretranslate)-icu-i18n-translator$#", $name)) {
+        if (preg_match("#^eugene-erg/(deepl|google-cloud|azure|amazon|libretranslate|llm|claude)-icu-i18n-translator$#", $name)) {
             echo "$name:$version\n";
         }
     }

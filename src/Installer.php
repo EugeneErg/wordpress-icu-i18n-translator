@@ -6,6 +6,7 @@ namespace EugeneErg\WordPressIcuI18nTranslator;
 
 use Doctrine\DBAL\Exception;
 use EugeneErg\WordPressIcuI18nTranslator\Database\WordPressDatabase;
+use EugeneErg\WordPressIcuI18nTranslator\Settings\SettingsStore;
 use wpdb;
 
 use function array_reverse;
@@ -42,7 +43,7 @@ final readonly class Installer
     }
 
     /**
-     * Drops the tables of the current site, and the translations in them.
+     * Drops the tables of the current site, and the translations in them, and its settings.
      */
     public function uninstall(): void
     {
@@ -52,6 +53,8 @@ final readonly class Installer
         foreach (array_reverse($tables->all()) as $table) {
             $this->wpdb->query("DROP TABLE IF EXISTS `{$table}`");
         }
+
+        (new SettingsStore())->delete();
     }
 
     /**
@@ -85,12 +88,13 @@ final readonly class Installer
     }
 
     /**
-     * The uninstall hook: the tables of every site go.
+     * The uninstall hook: the tables and the settings of every site go, and of the network.
      */
     public function uninstallEverywhere(): void
     {
         if (is_multisite()) {
             $this->onEverySite($this->uninstall(...));
+            (new SettingsStore(network: true))->delete();
         } else {
             $this->uninstall();
         }

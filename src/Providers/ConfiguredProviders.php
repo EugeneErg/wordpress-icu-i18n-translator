@@ -11,6 +11,7 @@ use EugeneErg\AmazonIcuI18nTranslator\Auth\StaticCredentials;
 use EugeneErg\AmazonIcuI18nTranslator\Client\AmazonClient;
 use EugeneErg\AzureIcuI18nTranslator\AzureTranslator;
 use EugeneErg\AzureIcuI18nTranslator\Client\AzureClient;
+use EugeneErg\ClaudeIcuI18nTranslator\AnthropicApi;
 use EugeneErg\DeepLIcuI18nTranslator\Client\DeepLClient;
 use EugeneErg\DeepLIcuI18nTranslator\DeepLTranslator;
 use EugeneErg\GoogleCloudIcuI18nTranslator\Api\BasicApi;
@@ -19,6 +20,9 @@ use EugeneErg\HttpProviderIcuI18nTranslator\Http\HttpJsonClient;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\LibreTranslateIcuI18nTranslator\Client\LibreTranslateClient;
 use EugeneErg\LibreTranslateIcuI18nTranslator\LibreTranslateTranslator;
+use EugeneErg\LlmIcuI18nTranslator\Http\HttpJsonClient as LlmHttpJsonClient;
+use EugeneErg\LlmIcuI18nTranslator\LlmTranslator;
+use EugeneErg\LlmIcuI18nTranslator\Transport\OpenAiCompatible;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -31,50 +35,21 @@ use function class_exists;
 use function constant;
 use function defined;
 use function explode;
-use function implode;
-use function in_array;
 use function is_string;
 use function trim;
 
 /**
- * The providers wp-config.php sets up, without code — as the zip of the plugin carries them:
+ * The providers the settings set up — constants of wp-config.php, or the settings page — without code:
  *
  *     define('ICU_I18N_DEEPL_KEY', '…');                   // DeepL; a key ending in ":fx" is the free API
- *     define('ICU_I18N_GOOGLE_KEY', '…');                  // Google Cloud Translation, an API key
- *     define('ICU_I18N_AZURE_KEY', '…');                   // Azure Translator, with ICU_I18N_AZURE_REGION
- *     define('ICU_I18N_AMAZON_ACCESS_KEY', '…');           // Amazon Translate, with ICU_I18N_AMAZON_SECRET_KEY
- *                                                          // and ICU_I18N_AMAZON_REGION
- *     define('ICU_I18N_LIBRETRANSLATE_URL', 'https://…');  // LibreTranslate, with ICU_I18N_LIBRETRANSLATE_KEY
- *     define('ICU_I18N_PROVIDERS', 'deepl,google');        // which ones, in this order: all set up by default
+ *     define('ICU_I18N_LLM_URL', 'https://api.openai.com/v1');  // any OpenAI-compatible model,
+ *     define('ICU_I18N_LLM_MODEL', 'gpt-4.1-mini');        // with ICU_I18N_LLM_KEY
+ *     define('ICU_I18N_PROVIDERS', 'llm,deepl');           // which ones, in this order: all set up by default
  *
- * Installed with Composer, a provider works once its package is installed too.
+ * ProviderCatalog has them all. Installed with Composer, a provider works once its package is installed too.
  */
 final readonly class ConfiguredProviders
 {
-    public const NAMES = ['deepl', 'google', 'azure', 'amazon', 'libretranslate'];
-
-    /**
-     * Which package each provider needs.
-     */
-    private const PACKAGES = [
-        'deepl' => [DeepLTranslator::class, 'eugene-erg/deepl-icu-i18n-translator'],
-        'google' => [GoogleCloudTranslator::class, 'eugene-erg/google-cloud-icu-i18n-translator'],
-        'azure' => [AzureTranslator::class, 'eugene-erg/azure-icu-i18n-translator'],
-        'amazon' => [AmazonTranslator::class, 'eugene-erg/amazon-icu-i18n-translator'],
-        'libretranslate' => [LibreTranslateTranslator::class, 'eugene-erg/libretranslate-icu-i18n-translator'],
-    ];
-
-    /**
-     * The setting each provider is set up by.
-     */
-    private const KEYS = [
-        'deepl' => 'ICU_I18N_DEEPL_KEY',
-        'google' => 'ICU_I18N_GOOGLE_KEY',
-        'azure' => 'ICU_I18N_AZURE_KEY',
-        'amazon' => 'ICU_I18N_AMAZON_ACCESS_KEY',
-        'libretranslate' => 'ICU_I18N_LIBRETRANSLATE_URL',
-    ];
-
     /**
      * @var Closure(string): (string|null)
      */
@@ -111,40 +86,44 @@ final readonly class ConfiguredProviders
      */
     public function providers(): array
     {
-        $providers = [];
-
-        foreach ($this->names() as $name) {
-            [$class, $package] = self::PACKAGES[$name];
-
-            if (!($this->installed)($class)) {
-                throw new ProviderSettingsException(self::KEYS[$name] . " sets up a provider whose package is not installed: composer require {$package}.");
-            }
-
-            $providers[] = $this->make($name);
-        }
-
-        return $providers;
+        return array_map($this->provider(...), $this->names());
     }
 
     /**
-     * @return list<string> ICU_I18N_PROVIDERS, or the providers set up, in the order of NAMES
+     * One provider, whether it is listed or not: to try its settings.
+     *
+     * @throws ProviderSettingsException
+     */
+    public function provider(string $id): TranslatorInterface
+    {
+        $definition = ProviderCatalog::get($id);
+
+        if (!($this->installed)($definition->class)) {
+            throw new ProviderSettingsException($definition->primary()->setting . " sets up a provider whose package is not installed: composer require {$definition->package}.");
+        }
+
+        return $this->make($id);
+    }
+
+    /**
+     * @return list<string> ICU_I18N_PROVIDERS, or the providers set up, in the order of the catalog
      *
      * @throws ProviderSettingsException
      */
     private function names(): array
     {
-        $listed = ($this->setting)('ICU_I18N_PROVIDERS');
+        $listed = ($this->setting)(ProviderCatalog::PROVIDERS);
 
         if ($listed === null) {
-            return array_values(array_filter(self::NAMES, fn (string $name): bool => ($this->setting)(self::KEYS[$name]) !== null));
+            $setUp = array_filter(ProviderCatalog::all(), fn (ProviderDefinition $definition): bool => ($this->setting)($definition->primary()->setting) !== null);
+
+            return array_values(array_map(static fn (ProviderDefinition $definition): string => $definition->id, $setUp));
         }
 
         $names = array_values(array_filter(array_map(trim(...), explode(',', $listed)), static fn (string $name): bool => $name !== ''));
 
         foreach ($names as $name) {
-            if (!in_array($name, self::NAMES, true)) {
-                throw new ProviderSettingsException("ICU_I18N_PROVIDERS names \"{$name}\": the providers are " . implode(', ', self::NAMES) . '.');
-            }
+            ProviderCatalog::get($name);
         }
 
         return $names;
@@ -158,6 +137,17 @@ final readonly class ConfiguredProviders
         $http = new HttpJsonClient($this->http, $this->factory, $this->factory);
 
         return match ($name) {
+            'claude' => new LlmTranslator(new AnthropicApi(
+                new LlmHttpJsonClient($this->http, $this->factory, $this->factory),
+                $this->required('ICU_I18N_CLAUDE_KEY'),
+                ($this->setting)('ICU_I18N_CLAUDE_MODEL') ?? 'claude-sonnet-5-5',
+            )),
+            'llm' => new LlmTranslator(new OpenAiCompatible(
+                new LlmHttpJsonClient($this->http, $this->factory, $this->factory),
+                $this->required('ICU_I18N_LLM_URL'),
+                $this->required('ICU_I18N_LLM_MODEL'),
+                ($this->setting)('ICU_I18N_LLM_KEY'),
+            )),
             'deepl' => new DeepLTranslator(new DeepLClient($http, $this->required('ICU_I18N_DEEPL_KEY')), cache: $this->cache),
             'google' => new GoogleCloudTranslator(new BasicApi($http, $this->required('ICU_I18N_GOOGLE_KEY')), cache: $this->cache),
             'azure' => new AzureTranslator(new AzureClient($http, $this->required('ICU_I18N_AZURE_KEY'), ($this->setting)('ICU_I18N_AZURE_REGION')), cache: $this->cache),
@@ -175,6 +165,6 @@ final readonly class ConfiguredProviders
      */
     private function required(string $setting): string
     {
-        return ($this->setting)($setting) ?? throw new ProviderSettingsException("{$setting} is not set in wp-config.php.");
+        return ($this->setting)($setting) ?? throw new ProviderSettingsException("{$setting} is not set: in wp-config.php or on the settings page.");
     }
 }
