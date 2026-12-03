@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       ICU i18n Translator
  * Plugin URI:        https://github.com/EugeneErg/wordpress-icu-i18n-translator
- * Description:       "wp icu-i18n sync" translates the .pot of a plugin or theme into .po, .mo and .l10n.php files with machine translation, keeping what people wrote.
+ * Description:       "wp icu-i18n sync" translates the .pot of a plugin or theme into .po, .mo, .l10n.php and script JSON files with machine translation, keeping what people wrote.
  * Version:           1.0.0
  * Requires at least: 6.5
  * Requires PHP:      8.2

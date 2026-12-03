@@ -40,10 +40,10 @@ final readonly class Command
     }
 
     /**
-     * Translates the .pot of a plugin or theme into .po, .mo and .l10n.php files.
+     * Translates the .pot of a plugin or theme into .po, .mo and .l10n.php files and the JSON of its scripts.
      *
      * A text a person translated in a .po file stays; a new one is translated by the providers and marked
-     * fuzzy, for review. The .mo and .l10n.php files are written anew from the .po.
+     * fuzzy, for review. The .mo, .l10n.php and JSON files are written anew from the .po.
      *
      * ## OPTIONS
      *

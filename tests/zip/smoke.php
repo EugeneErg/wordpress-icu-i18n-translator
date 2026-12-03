@@ -74,6 +74,7 @@ file_put_contents($theme . '/languages/shop.pot', <<<'EOD'
     msgstr ""
     "Content-Type: text/plain; charset=UTF-8\n"
 
+    #: build/cart.min.js:1
     msgid "Hello"
     msgstr ""
 
@@ -115,6 +116,14 @@ echo '       ' . implode("\n       ", $output->lines) . "\n";
 foreach (['po', 'mo', 'l10n.php'] as $extension) {
     $check(is_file("{$theme}/languages/shop-de_DE.{$extension}"), "shop-de_DE.{$extension} written");
 }
+
+$json = $theme . '/languages/shop-de_DE-' . md5('build/cart.js') . '.json';
+$check(str_contains((string) @file_get_contents($json), '"Hello":["Hallo"]'), 'the JSON of build/cart.min.js written');
+add_filter('determine_locale', static fn (): string => 'de_DE');
+$src = plugins_url('build/cart.min.js', WP_PLUGIN_DIR . '/shop/shop.php');
+wp_register_script('shop-cart', $src === '' ? false : $src, [], '1.0');
+$check(load_script_textdomain('shop-cart', 'shop', $theme . '/languages') === @file_get_contents($json), 'WordPress loads the JSON of the script');
+remove_all_filters('determine_locale');
 
 foreach (['php', 'mo'] as $format) {
     add_filter('translation_file_format', static fn (): string => $format);
