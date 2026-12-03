@@ -31,6 +31,8 @@ final class CommandTest extends TestCase
         msgid "Hello"
         msgstr ""
 
+        #. translators: %d: how many items are in the cart
+        #: cart.php:12
         #, php-format
         msgid "%d item"
         msgid_plural "%d items"
@@ -50,7 +52,7 @@ final class CommandTest extends TestCase
         mkdir($this->plugin . '/languages', 0o777, true);
         file_put_contents($this->plugin . '/languages/shop.pot', self::POT);
         $this->output = new RecordingOutput();
-        add_filter(Services::PROVIDERS, static fn (array $providers): array => [...$providers, new DictionaryTranslator(['Hello' => 'Hallo', 'item' => 'Artikel', 'items' => 'Artikel'])]);
+        add_filter(Services::PROVIDERS, static fn (array $providers): array => [...$providers, new DictionaryTranslator(['Hello' => 'Hallo', 'item' => 'Artikel', 'items' => 'Artikel', 'Bye' => 'Tschüss'])]);
     }
 
     protected function tearDown(): void
@@ -78,7 +80,10 @@ final class CommandTest extends TestCase
             'created   languages/shop-de_DE.l10n.php',
         ], $this->output->lines);
         $this->assertSame(['3 file(s) written; 2 text(s) translated by a provider: review them (--show-machine).'], $this->output->successes);
-        $this->assertStringContainsString("#, fuzzy\nmsgid \"Hello\"\nmsgstr \"Hallo\"", (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po'));
+        $po = (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po');
+        $this->assertStringContainsString("#, fuzzy\nmsgid \"Hello\"\nmsgstr \"Hallo\"", $po);
+        $this->assertStringContainsString("#. translators: %d: how many items are in the cart\n#: cart.php:12\n#, fuzzy, php-format\nmsgid \"%d item\"", $po, 'what make-pot wrote for translators stays');
+        $this->assertStringContainsString('"Language: de_DE\\n"', $po);
         $this->assertSame('Hallo', L10nFile::read((string) file_get_contents($this->plugin . '/languages/shop-de_DE.l10n.php'))->messages['Hello'] ?? null);
         $this->assertCount(3, MoFile::read((string) file_get_contents($this->plugin . '/languages/shop-de_DE.mo')), 'the header and both texts');
 
@@ -102,6 +107,17 @@ final class CommandTest extends TestCase
 
         $this->assertSame(['unchanged languages/shop-de_DE.po (2 machine)', 'unchanged languages/shop-de_DE.mo', 'unchanged languages/shop-de_DE.l10n.php'], $this->output->lines, 'still to be reviewed');
         $this->assertSame(['0 file(s) written; 2 text(s) translated by a provider: review them (--show-machine).'], $this->output->successes);
+    }
+
+    #[Test]
+    public function aTextNewInThePotIsAddedAsWordPressFlagsIt(): void
+    {
+        $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
+        file_put_contents($this->plugin . '/languages/shop.pot', self::POT . "\n#, php-format\nmsgid \"Bye, %s\"\nmsgstr \"\"\n");
+
+        $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
+
+        $this->assertStringEndsWith("#, fuzzy, php-format\nmsgid \"Bye, %s\"\nmsgstr \"Tschüss, %s\"\n", (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po'));
     }
 
     #[Test]
