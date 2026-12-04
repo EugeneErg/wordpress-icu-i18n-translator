@@ -1,0 +1,52 @@
+msgid ""
+msgstr ""
+"Language: de_DE\n"
+"PO-Revision-Date: 2026-12-03 10:00+0000\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: build/index.min.js:1 src/Cart.php:12
+msgid "Hello"
+msgstr "Hallo"
+
+#: build/index.js:3
+#: ./build/admin.js:7
+msgctxt "button"
+msgid "Save"
+msgstr "Speichern"
+
+#: build/index.js:5
+#, fuzzy
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d Artikel"
+msgstr[1] "%d Artikel"
+
+#: ⁨build/my script.js⁩:2 build/style.css:1
+msgid "Bye"
+msgstr "Tschüss"
+
+#: build/index.js:9
+msgid "Not translated"
+msgstr ""
+
+#: cart.php:1
+msgid "Only in PHP"
+msgstr "Nur in PHP"
+
+#: build/index.js:11
+msgid "Half"
+msgid_plural "Halves"
+msgstr[0] "Hälfte"
+msgstr[1] ""
+
+#: build/index.js
+msgid "Line\nbreak \"quoted\" / slash"
+msgstr "Zeile\nUmbruch \"zitiert\" / Schrägstrich"
+
+#: build/app.ts:1 build/lib.mjs:2 build/sub/dir/x.js:3
+msgid "Ext"
+msgstr "Erw"
+
+#~ msgid "Obsolete"
+#~ msgstr "Veraltet"
