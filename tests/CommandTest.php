@@ -115,11 +115,13 @@ final class CommandTest extends TestCase
     public function aTextNewInThePotIsAddedAsWordPressFlagsIt(): void
     {
         $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
-        file_put_contents($this->plugin . '/languages/shop.pot', self::POT . "\n#, php-format\nmsgid \"Bye, %s\"\nmsgstr \"\"\n");
+        file_put_contents($this->plugin . '/languages/shop.pot', self::POT . "\n#: build/cart.js:4\n#, php-format\nmsgid \"Bye, %s\"\nmsgstr \"\"\n");
 
         $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
 
-        $this->assertStringEndsWith("#, fuzzy, php-format\nmsgid \"Bye, %s\"\nmsgstr \"Tschüss, %s\"\n", (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po'));
+        // as msgmerge adds it: with its references, so its script gets a JSON
+        $this->assertStringEndsWith("#: build/cart.js:4\n#, fuzzy, php-format\nmsgid \"Bye, %s\"\nmsgstr \"Tschüss, %s\"\n", (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po'));
+        $this->assertFileExists($this->plugin . '/languages/shop-de_DE-' . md5('build/cart.js') . '.json');
     }
 
     #[Test]
