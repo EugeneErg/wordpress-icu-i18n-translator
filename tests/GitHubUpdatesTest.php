@@ -39,21 +39,7 @@ final class GitHubUpdatesTest extends TestCase
         $this->updates = new GitHubUpdates(self::FILE);
         $this->updates->forget();
         $this->latest = self::release(hash('sha256', self::ZIP));
-        add_filter('pre_http_request', function (mixed $preempt, array $args, string $url): array|WP_Error {
-            $this->asked[] = $url;
-
-            if ($url === self::PACKAGE) {
-                $filename = $args['filename'] ?? null;
-                self::assertIsString($filename);
-                file_put_contents($filename, self::ZIP);
-
-                return ['headers' => [], 'body' => '', 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => $filename];
-            }
-
-            return $this->latest === null
-                ? new WP_Error('http_request_failed', 'unreachable')
-                : ['headers' => [], 'body' => (string) json_encode($this->latest), 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => null];
-        }, 10, 3);
+        add_filter('pre_http_request', fn (mixed $preempt, array $args, string $url): array|WP_Error => $this->answer($args, $url), 10, 3);
     }
 
     protected function tearDown(): void
@@ -176,6 +162,31 @@ final class GitHubUpdatesTest extends TestCase
             $this->latest = $latest;
             $this->assertFalse($this->updates->update(false, [], plugin_basename(self::FILE)));
         }
+    }
+
+    /**
+     * What WordPress gets for a request: the zip, or GitHub's answer about the latest release (a method, not the
+     * filter's closure, as the release changes after setUp()).
+     *
+     * @param array<mixed> $args
+     *
+     * @return array<string, mixed>|WP_Error
+     */
+    private function answer(array $args, string $url): array|WP_Error
+    {
+        $this->asked[] = $url;
+
+        if ($url === self::PACKAGE) {
+            $filename = $args['filename'] ?? null;
+            $this->assertIsString($filename);
+            file_put_contents($filename, self::ZIP);
+
+            return ['headers' => [], 'body' => '', 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => $filename];
+        }
+
+        return $this->latest === null
+            ? new WP_Error('http_request_failed', 'unreachable')
+            : ['headers' => [], 'body' => (string) json_encode($this->latest), 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => [], 'filename' => null];
     }
 
     /**
