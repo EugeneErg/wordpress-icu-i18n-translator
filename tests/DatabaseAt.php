@@ -14,12 +14,12 @@ use wpdb;
 final class DatabaseAt extends wpdb
 {
     /**
-     * @var array{string, string|null, string|null, bool}|false|null what parse_db_host() gives, once connected
+     * @var array{string, int|null, string|null, bool}|false|null what parse_db_host() gives, once connected
      */
     private array|false|null $host = null;
 
     /**
-     * @param array{string, string|null, string|null, bool}|false $host
+     * @param array{string, int|null, string|null, bool}|false $host
      */
     public function __construct(array|false $host)
     {

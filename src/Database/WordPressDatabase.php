@@ -14,7 +14,6 @@ use mysqli_driver;
 use wpdb;
 
 use function constant;
-use function ctype_digit;
 use function defined;
 use function is_int;
 use function is_string;
@@ -75,8 +74,8 @@ final readonly class WordPressDatabase
             'driverOptions' => [Mysqli::OPTION_FLAGS => is_int($flags) ? $flags : 0],
         ];
 
-        if ($port !== null && ctype_digit($port)) {
-            $params['port'] = (int) $port;
+        if ($port !== null) {
+            $params['port'] = $port;
         }
 
         if ($socket !== null) {

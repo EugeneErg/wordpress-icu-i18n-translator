@@ -183,7 +183,7 @@ final class CommandTest extends TestCase
         $this->assertFails(static fn () => $command->install(), null);
         $this->assertStringContainsString('No such file or directory', $this->output->errors[1] ?? '', 'the socket of DB_HOST is used');
 
-        $command = new Command(new Services($this->wpdb), new Installer(new DatabaseAt(['127.0.0.1', '1', null, false])), $this->output);
+        $command = new Command(new Services($this->wpdb), new Installer(new DatabaseAt(['127.0.0.1', 1, null, false])), $this->output);
         $this->assertFails(static fn () => $command->install(), null);
         $this->assertStringContainsString('Connection refused', $this->output->errors[2] ?? '', 'the port of DB_HOST is used');
     }
