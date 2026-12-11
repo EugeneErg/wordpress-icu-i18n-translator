@@ -195,6 +195,14 @@ bin/smoke-zip.sh 1.1.0     # on the database of the tests, under the prefix zip_
 defaults (`127.0.0.1`, `wordpress_tests`, `wp`, `wp`, `vendor/roots/wordpress-no-content`). `php bin/coverage.php` joins the
 coverage of both runs (`--coverage-php`).
 
+## Supported versions
+
+| Version | Since | Bug fixes | Security fixes |
+|---|---|---|---|
+| 1.x — LTS | 2026-12-03 | until 2.0 | until 2028-12-03 |
+
+What the rows promise, and how to report a vulnerability: the [support policy](https://github.com/EugeneErg/.github/blob/main/SUPPORT.md) and the [security policy](https://github.com/EugeneErg/.github/blob/main/SECURITY.md).
+
 ## License
 
 MIT
