@@ -134,7 +134,7 @@ final class ConfiguredProvidersTest extends TestCase
 
         $this->assertStringContainsString("msgid \"Hello\"\nmsgstr \"Hallo\"", $po);
         $this->assertContains('https://api-free.deepl.com/v2/translate', $sent);
-        $this->assertSame(['3 file(s) written; 1 text(s) translated by a provider: review them (--show-machine).'], $output->successes);
+        $this->assertSame(['3 file(s) written; 1 text(s) by a provider to review (--show-machine).'], $output->successes);
     }
 
     /**
