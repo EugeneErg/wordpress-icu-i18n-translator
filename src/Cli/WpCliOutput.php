@@ -17,6 +17,11 @@ final readonly class WpCliOutput implements Output
         WP_CLI::log($text);
     }
 
+    public function warning(string $text): void
+    {
+        WP_CLI::warning($text);
+    }
+
     public function success(string $text): void
     {
         WP_CLI::success($text);

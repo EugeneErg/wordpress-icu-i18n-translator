@@ -98,6 +98,11 @@ $output = new class() implements Output {
         $this->lines[] = $text;
     }
 
+    public function warning(string $text): void
+    {
+        $this->lines[] = 'Warning: ' . $text;
+    }
+
     public function success(string $text): void
     {
         $this->lines[] = 'Success: ' . $text;

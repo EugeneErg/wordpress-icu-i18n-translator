@@ -195,11 +195,22 @@ bin/smoke-zip.sh 1.1.0     # on the database of the tests, under the prefix zip_
 defaults (`127.0.0.1`, `wordpress_tests`, `wp`, `wp`, `vendor/roots/wordpress-no-content`). `php bin/coverage.php` joins the
 coverage of both runs (`--coverage-php`).
 
+## Upgrading to 2.x
+
+For `eugene-erg/icu-i18n-translator` 5: a sync of 400 keys makes tens of queries instead of thousands. The tables stay as
+they are.
+
+- Update the providers and formats together with this package: `composer update "eugene-erg/*" -W`.
+- A provider of your own has one method for texts, see
+  [Upgrading to 5.x](https://github.com/EugeneErg/icu-i18n-translator#upgrading-to-5x) of the translator.
+- The sync now says which translations were left out and fails: before, they were missing without a word.
+
 ## Supported versions
 
 | Version | Since | Bug fixes | Security fixes |
 |---|---|---|---|
-| 1.x — LTS | 2026-12-03 | until 2.0 | until 2028-12-03 |
+| 2.x — LTS | 2026-12-22 | until 3.0 | until 2028-12-22 |
+| 1.x | 2026-12-03 | — | until 2027-12-03 |
 
 What the rows promise, and how to report a vulnerability: the [support policy](https://github.com/EugeneErg/.github/blob/main/SUPPORT.md) and the [security policy](https://github.com/EugeneErg/.github/blob/main/SECURITY.md).
 

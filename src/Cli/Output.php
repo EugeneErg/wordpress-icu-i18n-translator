@@ -11,6 +11,8 @@ interface Output
 {
     public function line(string $text): void;
 
+    public function warning(string $text): void;
+
     public function success(string $text): void;
 
     /**

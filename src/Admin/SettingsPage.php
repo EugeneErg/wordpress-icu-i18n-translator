@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace EugeneErg\WordPressIcuI18nTranslator\Admin;
 
 use Closure;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\SourceText;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationRequest;
+use EugeneErg\IcuI18nTranslator\Exceptions\TranslationFailedException;
 use EugeneErg\WordPressIcuI18nTranslator\Providers\ConfiguredProviders;
 use EugeneErg\WordPressIcuI18nTranslator\Providers\ProviderCatalog;
 use EugeneErg\WordPressIcuI18nTranslator\Providers\ProviderDefinition;
@@ -302,12 +305,15 @@ final readonly class SettingsPage
         $title = ProviderCatalog::get($id)->title;
 
         try {
-            $translated = ($this->providers)($this->settings)->provider($id)->translate(['Hello'], 'en', 'de');
+            $result = ($this->providers)($this->settings)->provider($id)
+                ->translate(new TranslationRequest([new SourceText(['Hello'])], 'de', 'en'));
+            // a language model says why it could not in the result
+            $pattern = ($result->translated[0] ?? throw $result->failures[0] ?? new TranslationFailedException())->pattern;
         } catch (Exception $exception) {
             return ['error', sprintf(__('%1$s: %2$s', 'wordpress-icu-i18n-translator'), $title, $exception->getMessage())];
         }
 
-        $text = implode('', array_map(static fn (mixed $part): string => is_string($part) ? $part : '…', $translated));
+        $text = implode('', array_map(static fn (mixed $part): string => is_string($part) ? $part : '…', $pattern));
 
         return ['success', sprintf(__('%1$s works: "Hello" → "%2$s".', 'wordpress-icu-i18n-translator'), $title, $text)];
     }
