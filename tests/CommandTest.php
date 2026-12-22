@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationRequest;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationResult;
 use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
+use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\L10nPhpFormatterIcuI18nTranslator\L10n\L10nFile;
 use EugeneErg\MoFormatterIcuI18nTranslator\Mo\MoFile;
 use EugeneErg\WordPressIcuI18nTranslator\Cli\Command;
@@ -164,6 +167,29 @@ final class CommandTest extends TestCase
 
         add_filter(Services::PATTERNS, static fn (): string => 'not a list');
         $this->assertFails(fn () => $this->command()->sync([$this->plugin], ['locale' => 'de_DE']), 'The filter "icu_i18n_translator_patterns" must give an array, string given.');
+    }
+
+    #[Test]
+    public function translationsLeftOutFailTheCommand(): void
+    {
+        remove_all_filters(Services::PROVIDERS);
+        add_filter(Services::PROVIDERS, static fn (): array => [new class() implements TranslatorInterface {
+            public function canTranslate(string $toLocale, string|null $fromLocale = null): bool
+            {
+                return true;
+            }
+
+            public function translate(TranslationRequest $request): TranslationResult
+            {
+                return new TranslationResult([]);
+            }
+        }]);
+
+        $this->assertFails(
+            fn () => $this->command()->sync([$this->plugin], ['locale' => 'de_DE']),
+            '6 translation(s) were left out: write them into the files by hand, the next sync keeps what you write.',
+        );
+        $this->assertStringStartsWith('Not written: Hello of languages/shop-de_DE.po — ', $this->output->warnings[0]);
     }
 
     #[Test]

@@ -7,20 +7,19 @@ namespace EugeneErg\WordPressIcuI18nTranslator\Cli;
 use Doctrine\DBAL\Exception as DatabaseError;
 use EugeneErg\IcuI18nTranslator\Exceptions\TranslatorExceptionInterface;
 use EugeneErg\IcuI18nTranslator\Exceptions\UnexpectedTranslateDirectionException;
-use EugeneErg\SyncIcuI18nTranslator\SyncAction;
 use EugeneErg\SyncIcuI18nTranslator\SyncedFile;
+use EugeneErg\SyncIcuI18nTranslator\SyncReport;
+use EugeneErg\SyncIcuI18nTranslator\SyncResult;
 use EugeneErg\WordPressIcuI18nTranslator\Installer;
 use EugeneErg\WordPressIcuI18nTranslator\Services;
 use InvalidArgumentException;
 
 use function array_filter;
 use function array_map;
-use function array_sum;
 use function array_values;
 use function count;
 use function explode;
 use function get_available_languages;
-use function implode;
 use function is_dir;
 use function is_string;
 use function realpath;
@@ -92,27 +91,38 @@ final readonly class Command
         $dryRun = isset($assoc['dry-run']) && $assoc['dry-run'] !== false;
 
         try {
-            $results = $this->services->sync($root)->sync($source, $locales, $dryRun);
+            $result = $this->services->sync($root)->sync($source, $locales, $dryRun);
         } catch (DatabaseError|InvalidArgumentException|TranslatorExceptionInterface $exception) {
             $this->output->error($exception->getMessage() . ($exception instanceof UnexpectedTranslateDirectionException && $this->services->providers() === []
                 ? ' No provider translates new texts: add one with the "' . Services::PROVIDERS . '" filter.'
                 : ''));
         }
 
-        foreach ($results as $result) {
-            $machine = count($result->machineKeys);
-            $path = str_starts_with($result->path, $root . '/') ? substr($result->path, strlen($root) + 1) : $result->path;
-            $this->output->line(sprintf('%-9s %s%s', ($dryRun ? 'would be ' : '') . $result->action->value, $path, $machine === 0 ? '' : " ({$machine} machine)"));
+        // the paths as the author of the plugin knows them: inside its folder
+        $relative = static fn (string $path): string => str_starts_with($path, $root . '/') ? substr($path, strlen($root) + 1) : $path;
+        $report = SyncReport::of(
+            new SyncResult(
+                array_map(static fn (SyncedFile $file): SyncedFile => new SyncedFile($relative($file->path), $file->action, $file->machineKeys, $file->unwritten), $result->files),
+                array_combine(array_map($relative, array_keys($result->skipped)), $result->skipped),
+            ),
+            $dryRun,
+            isset($assoc['show-machine']) && $assoc['show-machine'] !== false,
+        );
 
-            if ($machine > 0 && isset($assoc['show-machine']) && $assoc['show-machine'] !== false) {
-                $this->output->line('          ' . implode(', ', $result->machineKeys));
-            }
+        foreach ($report->lines as $line) {
+            $this->output->line($line);
         }
 
-        if (!$dryRun) {
-            $written = count(array_filter($results, static fn (SyncedFile $result): bool => $result->action !== SyncAction::Unchanged));
-            $machine = array_sum(array_map(static fn (SyncedFile $result): int => count($result->machineKeys), $results));
-            $this->output->success("{$written} file(s) written; {$machine} text(s) translated by a provider" . ($machine > 0 ? ': review them (--show-machine).' : '.'));
+        foreach ($report->warnings as $warning) {
+            $this->output->warning($warning);
+        }
+
+        if ($report->summary !== null) {
+            $this->output->success($report->summary);
+        }
+
+        if ($report->error !== null) {
+            $this->output->error($report->error);
         }
     }
 

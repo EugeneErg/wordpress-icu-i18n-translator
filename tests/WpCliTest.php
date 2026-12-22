@@ -77,6 +77,7 @@ final class WpCliTest extends TestCase
         $this->logger->ob_start();
 
         $output->line('created   languages/shop-de_DE.po');
+        $output->warning('Not written: Hello');
         $output->success('1 file(s) written.');
         $this->captureExit(true);
 
@@ -89,7 +90,7 @@ final class WpCliTest extends TestCase
         }
 
         $this->assertSame("created   languages/shop-de_DE.po\nSuccess: 1 file(s) written.\n", $this->logger->stdout);
-        $this->assertSame("Error: \"/x\" is not a folder.\n", $this->logger->stderr);
+        $this->assertSame("Warning: Not written: Hello\nError: \"/x\" is not a folder.\n", $this->logger->stderr);
     }
 
     /**

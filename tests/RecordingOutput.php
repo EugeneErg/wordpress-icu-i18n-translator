@@ -24,6 +24,11 @@ final class RecordingOutput implements Output
     /**
      * @var list<string>
      */
+    public array $warnings = [];
+
+    /**
+     * @var list<string>
+     */
     public array $successes = [];
 
     /**
@@ -34,6 +39,11 @@ final class RecordingOutput implements Output
     public function line(string $text): void
     {
         $this->lines[] = $text;
+    }
+
+    public function warning(string $text): void
+    {
+        $this->warnings[] = $text;
     }
 
     public function success(string $text): void
