@@ -39,6 +39,14 @@ final readonly class Command
     }
 
     /**
+     * @return list<string> what an option lists, separated by commas
+     */
+    private static function listed(string $option): array
+    {
+        return array_values(array_filter(array_map(trim(...), explode(',', $option)), static fn (string $value): bool => $value !== ''));
+    }
+
+    /**
      * Translates the .pot of a plugin or theme into .po, .mo and .l10n.php files and the JSON of its scripts.
      *
      * A text a person translated in a .po file stays; a new one is translated by the providers and marked
@@ -64,6 +72,9 @@ final readonly class Command
      * [--show-machine]
      * : List the texts a provider translated.
      *
+     * [--retranslate=<words>]
+     * : Translate the texts with these words, separated by commas, again. What people wrote stays.
+     *
      * ## EXAMPLES
      *
      *     wp icu-i18n sync wp-content/plugins/shop --locale=de_DE,fr_FR
@@ -79,9 +90,8 @@ final readonly class Command
             $this->output->error(sprintf('"%s" is not a folder.', $args[0] ?? ''));
         }
 
-        $locales = isset($assoc['locale']) && is_string($assoc['locale'])
-            ? array_values(array_filter(array_map(trim(...), explode(',', $assoc['locale'])), static fn (string $locale): bool => $locale !== ''))
-            : array_values(get_available_languages());
+        $locales = isset($assoc['locale']) && is_string($assoc['locale']) ? self::listed($assoc['locale']) : array_values(get_available_languages());
+        $retranslate = isset($assoc['retranslate']) && is_string($assoc['retranslate']) ? self::listed($assoc['retranslate']) : [];
 
         if ($locales === []) {
             $this->output->error('Nothing to do: pass --locale, or install a language on the site.');
@@ -91,7 +101,7 @@ final readonly class Command
         $dryRun = isset($assoc['dry-run']) && $assoc['dry-run'] !== false;
 
         try {
-            $result = $this->services->sync($root)->sync($source, $locales, $dryRun);
+            $result = $this->services->sync($root)->sync($source, $locales, $dryRun, $retranslate);
         } catch (DatabaseError|InvalidArgumentException|TranslatorExceptionInterface $exception) {
             $this->output->error($exception->getMessage() . ($exception instanceof UnexpectedTranslateDirectionException && $this->services->providers() === []
                 ? ' No provider translates new texts: add one with the "' . Services::PROVIDERS . '" filter.'
@@ -104,6 +114,7 @@ final readonly class Command
             new SyncResult(
                 array_map(static fn (SyncedFile $file): SyncedFile => new SyncedFile($relative($file->path), $file->action, $file->machineKeys, $file->unwritten), $result->files),
                 array_combine(array_map($relative, array_keys($result->skipped)), $result->skipped),
+                retranslated: $result->retranslated,
             ),
             $dryRun,
             isset($assoc['show-machine']) && $assoc['show-machine'] !== false,

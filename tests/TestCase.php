@@ -39,7 +39,7 @@ abstract class TestCase extends PhpUnitTestCase
     {
         $this->installer->uninstall();
 
-        foreach ([Services::PROVIDERS, Services::FORMATTERS, Services::PATTERNS, 'pre_http_request', 'get_available_languages'] as $filter) {
+        foreach ([Services::PROVIDERS, Services::FORMATTERS, Services::PATTERNS, Services::GLOSSARY, 'pre_http_request', 'get_available_languages'] as $filter) {
             remove_all_filters($filter);
         }
     }

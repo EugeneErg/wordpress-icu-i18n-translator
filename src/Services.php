@@ -6,6 +6,7 @@ namespace EugeneErg\WordPressIcuI18nTranslator;
 
 use Closure;
 use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\IcuI18nTranslator\Glossary;
 use EugeneErg\IcuI18nTranslator\MessageTranslatorInterface;
 use EugeneErg\IcuI18nTranslator\Translator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
@@ -39,6 +40,7 @@ use function is_array;
  * - "icu_i18n_translator_formatters" — the file formats by name: po, mo and l10n.php by default;
  * - "icu_i18n_translator_patterns" — the files of a plugin or theme: languages/{domain}-{locale}.po from
  *   languages/{domain}.pot, with its .mo, .l10n.php and the JSON translations of its scripts.
+ * - "icu_i18n_translator_glossary" — a Glossary: names no translation changes, and terms with one of their own.
  *
  * Each filter gets this object too: its HTTP client and cache are the ones a provider needs.
  */
@@ -47,6 +49,8 @@ final readonly class Services
     public const PROVIDERS = 'icu_i18n_translator_providers';
 
     public const FORMATTERS = 'icu_i18n_translator_formatters';
+
+    public const GLOSSARY = 'icu_i18n_translator_glossary';
 
     public const PATTERNS = 'icu_i18n_translator_patterns';
 
@@ -69,7 +73,7 @@ final readonly class Services
 
     public function translator(): Translator
     {
-        return (new WordPressDatabase($this->wpdb))->storage()->translator($this->providers(), $this->formatters());
+        return (new WordPressDatabase($this->wpdb))->storage()->translator($this->providers(), $this->formatters(), glossary: $this->glossary());
     }
 
     public function sync(string $root): CatalogSync
@@ -118,6 +122,18 @@ final readonly class Services
         }
 
         return $formatters;
+    }
+
+    /**
+     * @throws InvalidArgumentException when a filter gives something else
+     */
+    public function glossary(): Glossary
+    {
+        $glossary = apply_filters(self::GLOSSARY, new Glossary(), $this);
+
+        return $glossary instanceof Glossary
+            ? $glossary
+            : throw new InvalidArgumentException('The filter "' . self::GLOSSARY . '" must give a Glossary, ' . get_debug_type($glossary) . ' given.');
     }
 
     /**

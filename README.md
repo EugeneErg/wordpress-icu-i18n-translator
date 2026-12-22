@@ -16,7 +16,7 @@ created   languages/shop-de_DE.mo
 created   languages/shop-de_DE.l10n.php
 created   languages/shop-de_DE-dbf007fe31e34e454835781a44960f10.json
 …
-Success: 8 file(s) written; 24 text(s) translated by a provider: review them (--show-machine).
+Success: 8 file(s) written; 24 text(s) by a provider to review (--show-machine).
 ```
 
 ## Installing
@@ -139,6 +139,31 @@ add_filter('icu_i18n_translator_providers', static function (array $providers, S
 ```
 
 In the zip the PSR interfaces are renamed with the rest, so a provider that is not in it comes with Composer.
+
+## Glossary
+
+Names no translation changes, and words with a translation of their own:
+
+```php
+use EugeneErg\IcuI18nTranslator\Glossary;
+
+add_filter('icu_i18n_translator_glossary', static fn (): Glossary => new Glossary(
+    keep: ['Acme Pay', 'GitHub'],
+    terms: ['checkout' => ['ru' => 'оформление заказа', 'de' => 'Kasse']],
+));
+```
+
+- Names are guaranteed with every provider: they go as placeholders and come back as they were.
+- Terms are given to the providers that can follow them: language models, in the case and the number the sentence needs.
+  DeepL, Google Cloud Advanced and Amazon take a glossary you made in their service, see their packages.
+- What is translated already does not change by itself. Have the messages of a word translated again, but for what people
+  wrote:
+
+```bash
+wp icu-i18n sync wp-content/plugins/shop --retranslate="checkout,Acme Pay"
+```
+
+See [Glossary](https://github.com/EugeneErg/icu-i18n-translator#glossary) of the translator.
 
 ## Other files
 

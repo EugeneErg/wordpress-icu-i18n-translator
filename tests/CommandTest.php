@@ -6,6 +6,7 @@ namespace Tests;
 
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationRequest;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationResult;
+use EugeneErg\IcuI18nTranslator\Glossary;
 use EugeneErg\IcuI18nTranslator\Testing\DictionaryTranslator;
 use EugeneErg\IcuI18nTranslator\TranslatorInterface;
 use EugeneErg\L10nPhpFormatterIcuI18nTranslator\L10n\L10nFile;
@@ -13,6 +14,7 @@ use EugeneErg\MoFormatterIcuI18nTranslator\Mo\MoFile;
 use EugeneErg\WordPressIcuI18nTranslator\Cli\Command;
 use EugeneErg\WordPressIcuI18nTranslator\Installer;
 use EugeneErg\WordPressIcuI18nTranslator\Services;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 
@@ -84,7 +86,7 @@ final class CommandTest extends TestCase
             'created   languages/shop-de_DE.l10n.php',
             'created   languages/shop-de_DE-dfbff627e6c248bcb3b61d7d06da9ca9.json',
         ], $this->output->lines);
-        $this->assertSame(['4 file(s) written; 2 text(s) translated by a provider: review them (--show-machine).'], $this->output->successes);
+        $this->assertSame(['4 file(s) written; 2 text(s) by a provider to review (--show-machine).'], $this->output->successes);
         $po = (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po');
         $this->assertStringContainsString("#, fuzzy\nmsgid \"Hello\"\nmsgstr \"Hallo\"", $po);
         $this->assertStringContainsString("#. translators: %d: how many items are in the cart\n#: cart.php:12\n#, fuzzy, php-format\nmsgid \"%d item\"", $po, 'what make-pot wrote for translators stays');
@@ -111,7 +113,31 @@ final class CommandTest extends TestCase
         $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
 
         $this->assertSame(['unchanged languages/shop-de_DE.po (2 machine)', 'unchanged languages/shop-de_DE.mo', 'unchanged languages/shop-de_DE.l10n.php', 'unchanged languages/shop-de_DE-dfbff627e6c248bcb3b61d7d06da9ca9.json'], $this->output->lines, 'still to be reviewed');
-        $this->assertSame(['0 file(s) written; 2 text(s) translated by a provider: review them (--show-machine).'], $this->output->successes);
+        $this->assertSame(['0 file(s) written; 2 text(s) by a provider to review (--show-machine).'], $this->output->successes);
+    }
+
+    #[Test]
+    public function theWordsOfTheGlossaryAreTranslatedAgain(): void
+    {
+        $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
+        add_filter(Services::GLOSSARY, static fn (): Glossary => new Glossary(['Hello']));
+        $this->output = new RecordingOutput();
+
+        $this->command()->sync([$this->plugin], ['locale' => 'de_DE', 'retranslate' => 'nothing, hello']);
+
+        $this->assertStringContainsString("msgid \"Hello\"\nmsgstr \"Hello\"", (string) file_get_contents($this->plugin . '/languages/shop-de_DE.po'));
+        $this->assertStringContainsString('Translated again: 1.', implode('', $this->output->successes));
+    }
+
+    #[Test]
+    public function aGlossaryOfTheFilterMustBeOne(): void
+    {
+        add_filter(Services::GLOSSARY, static fn (): array => []);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The filter "icu_i18n_translator_glossary" must give a Glossary, array given.');
+
+        (new Services($this->wpdb))->glossary();
     }
 
     #[Test]
