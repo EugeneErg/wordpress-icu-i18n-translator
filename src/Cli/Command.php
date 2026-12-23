@@ -101,6 +101,10 @@ final readonly class Command
         $dryRun = isset($assoc['dry-run']) && $assoc['dry-run'] !== false;
 
         try {
+            if (!$dryRun) {
+                $this->installer->install(); // WordPress updates a plugin without activating it again
+            }
+
             $result = $this->services->sync($root)->sync($source, $locales, $dryRun, $retranslate);
         } catch (DatabaseError|InvalidArgumentException|TranslatorExceptionInterface $exception) {
             $this->output->error($exception->getMessage() . ($exception instanceof UnexpectedTranslateDirectionException && $this->services->providers() === []
@@ -140,8 +144,7 @@ final readonly class Command
     /**
      * Creates the plugin's tables of the site, or brings them up to date.
      *
-     * Activation makes them; this is for a site where the plugin is loaded without being activated
-     * (a must-use plugin, Composer) and after an update.
+     * Activation makes them, and "wp icu-i18n sync" too when they are missing or of an older version.
      *
      * @param list<string> $args
      * @param array<string, bool|string> $assoc

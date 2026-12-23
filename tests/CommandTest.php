@@ -170,6 +170,20 @@ final class CommandTest extends TestCase
         $this->assertFileDoesNotExist($this->plugin . '/languages/shop-de_DE.po');
     }
 
+    /**
+     * WordPress updates a plugin without activating it again.
+     */
+    #[Test]
+    public function aSyncBringsTheTablesUpToDate(): void
+    {
+        $this->installer->uninstall();
+
+        $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
+
+        $this->assertFileExists($this->plugin . '/languages/shop-de_DE.po');
+        $this->assertSame([], $this->installer->install(), 'nothing left to do');
+    }
+
     #[Test]
     public function theLanguagesOfTheSiteAreTheDefault(): void
     {
