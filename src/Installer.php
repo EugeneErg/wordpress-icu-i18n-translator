@@ -17,7 +17,7 @@ use function switch_to_blog;
 
 /**
  * The plugin's tables: made on activation — on every site of a network when activated for the network, and
- * on each site made later — brought up to date by "wp icu-i18n install", dropped on uninstall.
+ * on each site made later — brought up to date by "wp icu-i18n sync" and "wp icu-i18n install", dropped on uninstall.
  */
 final readonly class Installer
 {

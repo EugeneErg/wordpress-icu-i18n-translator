@@ -38,8 +38,8 @@ composer require eugene-erg/wordpress-icu-i18n-translator
 wp plugin activate wordpress-icu-i18n-translator
 ```
 
-Activation makes the plugin's tables. Loaded without activation (as a must-use plugin), or after an update, make or
-update them with `wp icu-i18n install`.
+Activation makes the plugin's tables. `wp icu-i18n sync` makes them too when the plugin was loaded without activation (as a
+must-use plugin), and brings them up to date after an update; `wp icu-i18n install` does only that.
 
 Needs PHP 8.2+ with `intl` and `mysqli`, WordPress 6.5+ and its usual database, MySQL or MariaDB: the plugin connects
 to it as WordPress does, from `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` and `MYSQL_CLIENT_FLAGS` of
