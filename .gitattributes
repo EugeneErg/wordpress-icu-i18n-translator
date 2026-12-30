@@ -1,0 +1,11 @@
+# what Composer does not install: the tests and the settings of the checks
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/bin export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml export-ignore
+/pint.json export-ignore
+/scoper.inc.php export-ignore
+/tests export-ignore
+/tools export-ignore
