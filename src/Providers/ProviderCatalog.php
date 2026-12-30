@@ -31,7 +31,7 @@ final class ProviderCatalog
         return [
             new ProviderDefinition('claude', 'Claude', AnthropicApi::class, 'eugene-erg/claude-icu-i18n-translator', [
                 new ProviderField('ICU_I18N_CLAUDE_KEY', 'API key', secret: true),
-                new ProviderField('ICU_I18N_CLAUDE_MODEL', 'Model', required: false, hint: 'claude-sonnet-5-5 by default'),
+                new ProviderField('ICU_I18N_CLAUDE_MODEL', 'Model', required: false, hint: 'claude-sonnet-5-6 by default'),
             ]),
             new ProviderDefinition('llm', 'OpenAI-compatible model', OpenAiCompatible::class, 'eugene-erg/llm-icu-i18n-translator', [
                 new ProviderField('ICU_I18N_LLM_URL', 'Server URL', hint: 'https://api.openai.com/v1, https://openrouter.ai/api/v1, http://localhost:11434/v1 (Ollama)…'),
