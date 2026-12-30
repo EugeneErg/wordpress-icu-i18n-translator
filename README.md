@@ -93,7 +93,7 @@ unreadable, and the page asks for them again.
 
 | Provider | Settings |
 |---|---|
-| Claude | `ICU_I18N_CLAUDE_KEY`, `ICU_I18N_CLAUDE_MODEL` (`claude-sonnet-5-5` by default) |
+| Claude | `ICU_I18N_CLAUDE_KEY`, `ICU_I18N_CLAUDE_MODEL` (`claude-sonnet-5-6` by default) |
 | An OpenAI-compatible model — OpenAI, OpenRouter, Mistral, Ollama, LM Studio… | `ICU_I18N_LLM_URL`, `ICU_I18N_LLM_MODEL`, `ICU_I18N_LLM_KEY` (not for a local server) |
 | DeepL | `ICU_I18N_DEEPL_KEY` (a key ending in `:fx` goes to the free API) |
 | Google Cloud Translation | `ICU_I18N_GOOGLE_KEY` |
@@ -139,6 +139,9 @@ add_filter('icu_i18n_translator_providers', static function (array $providers, S
 ```
 
 In the zip the PSR interfaces are renamed with the rest, so a provider that is not in it comes with Composer.
+
+A provider that fails (an expired key, a service that is down) is told of as a warning of the command, though the next one
+translates.
 
 ## Glossary
 

@@ -74,6 +74,33 @@ final class CommandTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * The next provider translates, so without the warning nobody would learn of the wrong key; it fails for every
+     * language and is told of once for each.
+     */
+    #[Test]
+    public function aProviderThatFailsIsTold(): void
+    {
+        $failing = new class() implements TranslatorInterface {
+            public function canTranslate(string $toLocale, string|null $fromLocale = null): bool
+            {
+                throw new RuntimeException('wrong key');
+            }
+
+            public function translate(TranslationRequest $request): TranslationResult
+            {
+                throw new RuntimeException('never asked');
+            }
+        };
+        add_filter(Services::PROVIDERS, static fn (array $providers): array => [$failing, ...$providers], 20);
+
+        $this->command()->sync([$this->plugin], ['locale' => 'de_DE']);
+
+        $this->assertCount(1, $this->output->warnings);
+        $this->assertStringEndsWith(' failed (en to de_DE): wrong key', $this->output->warnings[0]);
+        $this->assertCount(1, $this->output->successes);
+    }
+
     #[Test]
     public function aPluginIsTranslatedIntoItsPoMoAndL10nPhpFiles(): void
     {
@@ -203,7 +230,7 @@ final class CommandTest extends TestCase
         $this->assertFails(fn () => $this->command()->sync([$this->plugin]), 'Nothing to do: pass --locale, or install a language on the site.');
 
         remove_all_filters(Services::PROVIDERS);
-        $this->assertFails(fn () => $this->command()->sync([$this->plugin], ['locale' => 'de_DE']), 'Unexpected translate direction. No provider translates new texts: add one with the "icu_i18n_translator_providers" filter.');
+        $this->assertFails(fn () => $this->command()->sync([$this->plugin], ['locale' => 'de_DE']), 'No provider translates from "en" into "de_DE". Set one up on the settings page, or add it with the "icu_i18n_translator_providers" filter.');
 
         add_filter(Services::PATTERNS, static fn (): string => 'not a list');
         $this->assertFails(fn () => $this->command()->sync([$this->plugin], ['locale' => 'de_DE']), 'The filter "icu_i18n_translator_patterns" must give an array, string given.');

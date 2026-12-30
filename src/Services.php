@@ -25,6 +25,8 @@ use EugeneErg\WordPressIcuI18nTranslator\Scripts\ScriptTranslations;
 use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Client\ClientInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Psr\SimpleCache\CacheInterface;
 use wpdb;
 
@@ -71,14 +73,14 @@ final readonly class Services
         return is_array($value) ? $value : throw new InvalidArgumentException("The filter \"{$filter}\" must give an array, " . get_debug_type($value) . ' given.');
     }
 
-    public function translator(): Translator
+    public function translator(LoggerInterface $logger = new NullLogger()): Translator
     {
-        return (new WordPressDatabase($this->wpdb))->storage()->translator($this->providers(), $this->formatters(), glossary: $this->glossary());
+        return (new WordPressDatabase($this->wpdb))->storage()->translator($this->providers(), $this->formatters(), glossary: $this->glossary(), logger: $logger);
     }
 
-    public function sync(string $root): CatalogSync
+    public function sync(string $root, LoggerInterface $logger = new NullLogger()): CatalogSync
     {
-        return new CatalogSync($this->translator(), $root, $this->patterns($root));
+        return new CatalogSync($this->translator($logger), $root, $this->patterns($root));
     }
 
     /**

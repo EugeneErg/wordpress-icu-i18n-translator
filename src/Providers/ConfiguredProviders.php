@@ -140,7 +140,7 @@ final readonly class ConfiguredProviders
             'claude' => new LlmTranslator(new AnthropicApi(
                 new LlmHttpJsonClient($this->http, $this->factory, $this->factory),
                 $this->required('ICU_I18N_CLAUDE_KEY'),
-                ($this->setting)('ICU_I18N_CLAUDE_MODEL') ?? 'claude-sonnet-5-5',
+                ($this->setting)('ICU_I18N_CLAUDE_MODEL') ?? AnthropicApi::DEFAULT_MODEL,
             )),
             'llm' => new LlmTranslator(new OpenAiCompatible(
                 new LlmHttpJsonClient($this->http, $this->factory, $this->factory),

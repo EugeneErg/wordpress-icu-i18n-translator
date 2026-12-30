@@ -105,10 +105,10 @@ final readonly class Command
                 $this->installer->install(); // WordPress updates a plugin without activating it again
             }
 
-            $result = $this->services->sync($root)->sync($source, $locales, $dryRun, $retranslate);
+            $result = $this->services->sync($root, new OutputLogger($this->output))->sync($source, $locales, $dryRun, $retranslate);
         } catch (DatabaseError|InvalidArgumentException|TranslatorExceptionInterface $exception) {
             $this->output->error($exception->getMessage() . ($exception instanceof UnexpectedTranslateDirectionException && $this->services->providers() === []
-                ? ' No provider translates new texts: add one with the "' . Services::PROVIDERS . '" filter.'
+                ? ' Set one up on the settings page, or add it with the "' . Services::PROVIDERS . '" filter.'
                 : ''));
         }
 
